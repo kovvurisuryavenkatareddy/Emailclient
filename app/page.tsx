@@ -478,6 +478,18 @@ a.click();
     setIsComposeOpen(true);
   };
 
+  const handleForward = () => {
+    if (!selectedMail) return;
+    const forwardSubject = selectedMail.subject.startsWith("Fwd: ") ? selectedMail.subject : `Fwd: ${selectedMail.subject}`;
+    const forwardBody = `\n\n\n---------- Forwarded message ---------\nFrom: ${selectedMail.from.name} <${selectedMail.from.address}>\nDate: ${new Date(selectedMail.date).toLocaleString()}\nSubject: ${selectedMail.subject}\nTo: ${selectedMail.to.map(t => t.address).join(', ')}\n\n${selectedMail.text}`;
+    
+    setComposeInitialValues({
+        subject: forwardSubject,
+        body: forwardBody,
+    });
+    setIsComposeOpen(true);
+  };
+
   const handleLogout = () => {
     setAccount(null);
     setEmails([]);
@@ -510,7 +522,7 @@ a.click();
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} onForward={handleForward} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail

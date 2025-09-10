@@ -13,7 +13,6 @@ const mailboxes = [
   { name: "INBOX", icon: Inbox, label: "Inbox" },
   { name: "INBOX.Sent", icon: Send, label: "Sent" },
   { name: "INBOX.Drafts", icon: File, label: "Drafts" },
-  { name: "INBOX.Archive", icon: Archive, label: "Archive" },
   { name: "INBOX.Trash", icon: Trash2, label: "Trash" },
 ];
 
