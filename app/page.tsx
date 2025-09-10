@@ -1,3 +1,5 @@
+"use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -16,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   host: z.string().min(1, "Host is required"),
@@ -29,8 +31,16 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const Index = () => {
-  const navigate = useNavigate();
+const errorMessages: { [key: string]: string } = {
+  "invalid-credentials": "Invalid username or password.",
+  "tls-error": "TLS/Certificate error. Check SSL vs STARTTLS or the server certificate.",
+  "security-mismatch": "Security/port mismatch. Try SSL:465 or STARTTLS:587.",
+  "unreachable": "Server unreachable. Check host, port, or network.",
+  "default": "An unexpected error occurred. Please try again.",
+};
+
+export default function IndexPage() {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,9 +68,9 @@ const Index = () => {
   const security = form.watch("security");
   useEffect(() => {
     const currentPort = form.getValues("port");
-    if (security === "ssl" && !currentPort) {
+    if (security === "ssl" && (!currentPort || currentPort === 587)) {
       form.setValue("port", 465);
-    } else if (security === "starttls" && !currentPort) {
+    } else if (security === "starttls" && (!currentPort || currentPort === 465)) {
       form.setValue("port", 587);
     }
   }, [security, form]);
@@ -85,12 +95,13 @@ const Index = () => {
       });
 
       if (response.ok) {
-        navigate(`/success?host=${encodeURIComponent(values.host)}`);
+        router.push(`/success?host=${encodeURIComponent(values.host)}`);
       } else {
-        setError("Server unreachable. Check host, port, or network. Note: The backend for this feature is not implemented in this frontend-only environment.");
+        const errorData = await response.json();
+        setError(errorMessages[errorData.reason] || errorMessages.default);
       }
     } catch (e) {
-      setError("Server unreachable. Check host, port, or network. Note: The backend for this feature is not implemented in this frontend-only environment.");
+      setError(errorMessages.unreachable);
     } finally {
       setIsLoading(false);
     }
@@ -159,7 +170,8 @@ const Index = () => {
                        <label>Security</label>
                       <FormControl>
                         <RadioGroup
-                          onValueChange={field.onChange}
+                          onValuecha
+nge={field.onChange}
                           defaultValue={field.value}
                           className="flex items-center space-x-4 pt-2"
                         >
@@ -242,6 +254,4 @@ const Index = () => {
       </Card>
     </div>
   );
-};
-
-export default Index;
+}

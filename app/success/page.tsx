@@ -1,9 +1,13 @@
-import { Link, useSearchParams } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Suspense } from "react";
 
-const Success = () => {
-  const [searchParams] = useSearchParams();
+function SuccessContent() {
+  const searchParams = useSearchParams();
   const host = searchParams.get("host");
 
   return (
@@ -20,12 +24,18 @@ const Success = () => {
             Successfully connected to <span className="font-semibold text-foreground">{host}</span>.
           </p>
           <Button asChild className="w-full">
-            <Link to="/">Back to Login</Link>
+            <Link href="/">Back to Login</Link>
           </Button>
         </CardContent>
       </Card>
     </div>
   );
-};
+}
 
-export default Success;
+export default function SuccessPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SuccessContent />
+    </Suspense>
+  );
+}
