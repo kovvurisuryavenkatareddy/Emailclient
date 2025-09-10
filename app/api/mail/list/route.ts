@@ -3,6 +3,8 @@ import imaps from "imap-simple";
 import { simpleParser } from "mailparser";
 import { z } from "zod";
 
+export const maxDuration = 30; // Increase timeout to 30 seconds
+
 // Helper to convert stream to buffer
 async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -34,7 +36,7 @@ export async function POST(req: NextRequest) {
         host: body.host,
         port: body.port,
         tls: true,
-        authTimeout: 8000,
+        authTimeout: 15000, // Increased auth timeout
         tlsOptions: {
           rejectUnauthorized: false,
         },
