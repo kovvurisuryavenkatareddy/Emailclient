@@ -48,10 +48,10 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      imapHost: "",
+      imapHost: "imap.hostinger.com",
       imapPort: 993,
-      smtpHost: "",
-      smtpPort: 587,
+      smtpHost: "smtp.hostinger.com",
+      smtpPort: 465,
       username: "",
       password: "",
     },
