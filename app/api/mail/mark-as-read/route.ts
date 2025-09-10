@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import imaps from "imap-simple";
 import { z } from "zod";
 
+export const maxDuration = 30;
+
 const BodySchema = z.object({
   host: z.string().trim().min(1),
   port: z.number().int().min(1),
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
         host: body.host,
         port: body.port,
         tls: true,
-        authTimeout: 15000,
+        authTimeout: 30000,
         tlsOptions: { rejectUnauthorized: false },
       },
     };

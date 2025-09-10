@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 
+export const maxDuration = 30;
+
 const BodySchema = z.object({
   smtpHost: z.string().trim().min(1),
   smtpPort: z.number().int().min(1),
@@ -25,6 +27,9 @@ export async function POST(req: NextRequest) {
         user: body.username,
         pass: body.password,
       },
+      connectionTimeout: 30000,
+      greetingTimeout: 30000,
+      socketTimeout: 30000,
       tls: {
         rejectUnauthorized: false,
       },
