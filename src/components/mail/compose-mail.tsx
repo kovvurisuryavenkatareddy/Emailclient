@@ -20,9 +20,11 @@ interface ComposeMailProps {
   onOpenChange: (isOpen: boolean) => void;
   onSend: (values: ComposeFormValues) => Promise<void>;
   isSending: boolean;
+  onSaveDraft: (values: ComposeFormValues) => Promise<void>;
+  isSavingDraft: boolean;
 }
 
-export function ComposeMail({ isOpen, onOpenChange, onSend, isSending }: ComposeMailProps) {
+export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDraft, isSavingDraft }: ComposeMailProps) {
   const form = useForm<ComposeFormValues>({
     resolver: zodResolver(composeSchema),
     defaultValues: {
@@ -34,6 +36,13 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending }: Compose
 
   const onSubmit = async (values: ComposeFormValues) => {
     await onSend(values);
+    form.reset();
+  };
+
+  const handleSaveDraft = async () => {
+    // Don't validate for saving draft, just get current values
+    const values = form.getValues();
+    await onSaveDraft(values);
     form.reset();
   };
 
@@ -84,8 +93,11 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending }: Compose
                 </FormItem>
               )}
             />
-            <DialogFooter>
-              <Button type="submit" disabled={isSending}>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={handleSaveDraft} disabled={isSending || isSavingDraft}>
+                {isSavingDraft ? "Saving..." : "Save Draft"}
+              </Button>
+              <Button type="submit" disabled={isSending || isSavingDraft}>
                 {isSending ? "Sending..." : "Send"}
               </Button>
             </DialogFooter>

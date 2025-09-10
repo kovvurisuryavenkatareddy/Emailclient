@@ -4,15 +4,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "../ui/scroll-area";
-import { Paperclip, Download } from "lucide-react";
+import { Paperclip, Download, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface MailDisplayProps {
   mail: Mail | null;
   onDownloadAttachment: (attachment: Attachment) => Promise<void>;
+  onDelete: () => void;
 }
 
-export function MailDisplay({ mail, onDownloadAttachment }: MailDisplayProps) {
+export function MailDisplay({ mail, onDownloadAttachment, onDelete }: MailDisplayProps) {
   if (!mail) {
     return (
       <div className="p-8 text-center text-muted-foreground">
@@ -24,7 +26,19 @@ export function MailDisplay({ mail, onDownloadAttachment }: MailDisplayProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center p-2">
-        {/* Add mail actions here later */}
+        <div className="flex items-center gap-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={onDelete} disabled={!mail}>
+                  <Trash2 className="h-4 w-4" />
+                  <span className="sr-only">Delete</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Delete</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       </div>
       <Separator />
       <ScrollArea className="flex-1">

@@ -174,6 +174,7 @@ export default function IndexPage() {
   const [error, setError] = useState<string | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [selectedMailbox, setSelectedMailbox] = useState("INBOX");
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
@@ -330,6 +331,78 @@ export default function IndexPage() {
     }
   };
 
+  const handleSaveDraft = async (values: ComposeFormValues) => {
+    if (!account) return;
+    setIsSavingDraft(true);
+    try {
+      const response = await fetch("/api/mail/save-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: account.imapHost,
+          port: account.imapPort,
+          username: account.username,
+          password: account.password,
+          to: values.to,
+          subject: values.subject,
+          body: values.body,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to save draft.");
+      }
+      showSuccess("Draft saved successfully!");
+      setIsComposeOpen(false);
+      handleSelectMailbox("INBOX.Drafts");
+    } catch (e: any) {
+      showError(e.message || "An unknown error occurred.");
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleDeleteMail = async () => {
+    if (!account || !selectedMail) return;
+    const toastId = showLoading("Deleting email...");
+    try {
+      const response = await fetch("/api/mail/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: account.imapHost,
+          port: account.imapPort,
+          username: account.username,
+          password: account.password,
+          mailbox: selectedMailbox,
+          uid: selectedMail.id,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to delete email.");
+      }
+      showSuccess("Email deleted.");
+      
+      const deletedMailId = selectedMail.id;
+      const currentMailIndex = emails.findIndex(e => e.id === deletedMailId);
+      const newEmails = emails.filter(e => e.id !== deletedMailId);
+      setEmails(newEmails);
+
+      if (newEmails.length === 0) {
+        setSelectedMailId(null);
+      } else if (currentMailIndex >= 0) {
+        const newIndex = Math.min(currentMailIndex, newEmails.length - 1);
+        setSelectedMailId(newEmails[newIndex].id);
+      }
+
+    } catch (e: any) {
+      showError(e.message || "An unknown error occurred.");
+    } finally {
+      if(toastId) dismissToast(toastId);
+    }
+  };
+
   const handleDownloadAttachment = async (attachment: Attachment) => {
     if (!account || !selectedMail) return;
     const toastId = showLoading(`Downloading ${attachment.filename}...`);
@@ -402,7 +475,7 @@ export default function IndexPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail
@@ -410,6 +483,8 @@ export default function IndexPage() {
         onOpenChange={setIsComposeOpen}
         onSend={handleSendMail}
         isSending={isSending}
+        onSaveDraft={handleSaveDraft}
+        isSavingDraft={isSavingDraft}
       />
     </div>
   );
