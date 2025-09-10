@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState, type FC, useEffect } from "react";
+import { useState, type FC } from "react";
 import { Mail } from "@/types/mail";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MailNav } from "@/components/mail/mail-nav";
@@ -178,7 +178,6 @@ export default function IndexPage() {
 
   const fetchEmails = async (acc: MailAccount, mailbox: string) => {
     setIsLoading(true);
-    setError(null);
     try {
       const response = await fetch("/api/mail/list", {
         method: "POST",
@@ -205,7 +204,6 @@ export default function IndexPage() {
         setSelectedMailId(null);
       }
     } catch (e: any) {
-      setError(e.message || "An unknown error occurred.");
       showError(e.message || "An unknown error occurred.");
     } finally {
       setIsLoading(false);
@@ -213,8 +211,39 @@ export default function IndexPage() {
   };
 
   const handleLogin = async (values: FormValues) => {
-    setAccount(values);
-    await fetchEmails(values, selectedMailbox);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/mail/list", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: values.imapHost,
+          port: values.imapPort,
+          username: values.username,
+          password: values.password,
+          mailbox: "INBOX",
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to connect to mail server.");
+      }
+
+      setAccount(values);
+      setEmails(data);
+      if (data.length > 0) {
+        setSelectedMailId(data[0].id);
+      } else {
+        setSelectedMailId(null);
+      }
+    } catch (e: any) {
+      setError(e.message || "An unknown error occurred.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSelectMailbox = (mailbox: string) => {
