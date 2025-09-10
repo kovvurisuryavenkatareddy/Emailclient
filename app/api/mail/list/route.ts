@@ -44,23 +44,28 @@ export async function POST(req: NextRequest) {
     connection = await imaps.connect(config);
     await connection.openBox(body.mailbox);
 
-    const results = await connection.search(["ALL"], { struct: true });
-    const uids = results.map((res) => res.attributes.uid).slice(-25).reverse();
+    const fetchOptions = {
+      bodies: [""], // Fetch the entire raw message
+      struct: true,
+    };
 
-    if (uids.length === 0) {
+    // Search for all messages and fetch them in one step
+    const messages = await connection.search(["ALL"], fetchOptions);
+    const recentMessages = messages.slice(-25).reverse();
+
+    if (recentMessages.length === 0) {
       return NextResponse.json([]);
     }
 
-    const messages = await connection.fetch(uids, { bodies: [""] });
-
     const mails = await Promise.all(
-      messages.map(async (item) => {
+      recentMessages.map(async (item) => {
         const rawEmailPart = item.parts.find((part) => part.which === "");
         if (!rawEmailPart || !rawEmailPart.body) return null;
 
-        const rawEmail = typeof rawEmailPart.body === 'string' 
-          ? rawEmailPart.body 
-          : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
+        const rawEmail =
+          typeof rawEmailPart.body === "string"
+            ? rawEmailPart.body
+            : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
 
         const parsed = await simpleParser(rawEmail);
         return {
@@ -69,7 +74,11 @@ export async function POST(req: NextRequest) {
             name: parsed.from?.value[0]?.name || "",
             address: parsed.from?.value[0]?.address || "",
           },
-          to: parsed.to?.value.map((t) => ({ name: t.name || "", address: t.address || "" })) || [],
+          to:
+            parsed.to?.value.map((t) => ({
+              name: t.name || "",
+              address: t.address || "",
+            })) || [],
           subject: parsed.subject || "",
           date: parsed.date?.toISOString() || new Date().toISOString(),
           text: parsed.text || "",
@@ -92,7 +101,10 @@ export async function POST(req: NextRequest) {
     let reason: string = "connection-failed";
     if (/invalid credentials/i.test(msg)) reason = "invalid-credentials";
 
-    return NextResponse.json({ ok: false, reason, message: msg }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, reason, message: msg },
+      { status: 400 }
+    );
   } finally {
     if (connection) {
       connection.end();
