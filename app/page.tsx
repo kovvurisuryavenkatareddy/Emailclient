@@ -31,14 +31,6 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const errorMessages: { [key: string]: string } = {
-  "invalid-credentials": "Invalid username or password.",
-  "tls-error": "TLS/Certificate error. Check SSL vs STARTTLS or the server certificate.",
-  "security-mismatch": "Security/port mismatch. Try SSL:465 or STARTTLS:587.",
-  "unreachable": "Server unreachable. Check host, port, or network.",
-  "default": "An unexpected error occurred. Please try again.",
-};
-
 export default function IndexPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -91,17 +83,36 @@ export default function IndexPage() {
       const response = await fetch("/api/smtp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          host: values.host.trim(),
+          port: values.port, // react-hook-form with Zod coercion provides a number
+          security: values.security,
+          username: values.username.trim(),
+          password: values.password,
+        }),
       });
 
-      if (response.ok) {
+      const data = await response.json();
+
+      if (response.ok && data.ok) {
         router.push(`/success?host=${encodeURIComponent(values.host)}`);
       } else {
-        const errorData = await response.json();
-        setError(errorMessages[errorData.reason] || errorMessages.default);
+        if (data?.issues?.length) {
+          setError(
+            "Invalid form: " +
+            data.issues.map((i: any) => `${i.path?.join(".")}: ${i.message}`).join(", ")
+          );
+        } else {
+          const friendlyMessage = {
+            "invalid-credentials": "Invalid username or password.",
+            "tls-error": "TLS/Certificate error. Check SSL vs STARTTLS or the server certificate.",
+            "security-mismatch": "Security/port mismatch. Try SSL:465 or STARTTLS:587.",
+          }[data?.reason] || "Server unreachable or bad request. Check host and port.";
+          setError(friendlyMessage);
+        }
       }
     } catch (e) {
-      setError(errorMessages.unreachable);
+      setError("Network error. Please try again.");
     } finally {
       setIsLoading(false);
     }

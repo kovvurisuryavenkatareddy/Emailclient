@@ -1,61 +1,50 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 
-const smtpSchema = z.object({
-  host: z.string().min(1),
-  port: z.number().min(1).max(65535),
+const BodySchema = z.object({
+  host: z.string().trim().min(1, "host required"),
+  port: z.number().int().min(1).max(65535),
   security: z.enum(["ssl", "starttls"]),
-  username: z.string().min(1),
-  password: z.string().min(1),
+  username: z.string().trim().min(1, "username required"),
+  password: z.string().min(1, "password required"),
 });
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const body = await request.json();
-    const validation = smtpSchema.safeParse(body);
+    const json = await req.json();
+    const body = BodySchema.parse(json);
 
-    if (!validation.success) {
-      return NextResponse.json({ ok: false, reason: "validation-error", message: "Invalid input." }, { status: 400 });
-    }
-
-    const { host, port, security, username, password } = validation.data;
-
+    const isSSL = body.security === "ssl";
     const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: security === "ssl",
-      auth: {
-        user: username,
-        pass: password,
-      },
-      requireTLS: security === "starttls",
-      connectionTimeout: 10000, // 10 seconds
-      greetingTimeout: 10000,
+      host: body.host,
+      port: body.port,
+      secure: isSSL,
+      auth: { user: body.username, pass: body.password },
+      requireTLS: !isSSL,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
       socketTimeout: 10000,
     });
 
     await transporter.verify();
-
     return NextResponse.json({ ok: true });
-  } catch (error: any) {
-    let reason = "unreachable";
-    let message = "Server unreachable. Check host, port, or network.";
-
-    if (error.code === "EAUTH" || error.code === "ELOGIN") {
-      reason = "invalid-credentials";
-      message = "Invalid username or password.";
-    } else if (error.code && error.code.includes("TLS") || error.message.includes("certificate")) {
-      reason = "tls-error";
-      message = "TLS/Certificate error. Check SSL vs STARTTLS or the server certificate.";
-    } else if (error.code === "ECONNECTION" || error.code === "ETIMEDOUT") {
-      reason = "unreachable";
-      message = "Server unreachable. Check host, port, or network.";
+  } catch (err: any) {
+    // Zod validation errors -> 400 with details
+    if (err?.issues) {
+      return NextResponse.json(
+        { ok: false, reason: "invalid-body", issues: err.issues },
+        { status: 400 }
+      );
     }
-    
-    // Do not log the full error in production to avoid leaking sensitive info
-    console.error(`SMTP verification failed with reason: ${reason}`);
 
-    return NextResponse.json({ ok: false, reason, message }, { status: 400 });
+    const msg = String(err?.message ?? "Unknown error");
+    let reason: string = "unreachable";
+    if (/Invalid login|AUTH/i.test(msg)) reason = "invalid-credentials";
+    else if (/self signed certificate|certificate|TLS/i.test(msg)) reason = "tls-error";
+    else if (/unsupported protocol/i.test(msg)) reason = "security-mismatch";
+    else if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH/i.test(msg)) reason = "unreachable";
+
+    return NextResponse.json({ ok: false, reason, message: msg }, { status: 400 });
   }
 }
