@@ -47,18 +47,26 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
   });
 
   const [attachments, setAttachments] = useState<File[]>([]);
-  const [showMoreFields, setShowMoreFields] = useState(false);
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
+  const [showReplyTo, setShowReplyTo] = useState(false);
+  const [showFollowUpTo, setShowFollowUpTo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (isOpen) {
-      const hasMoreValues = initialValues?.cc || initialValues?.bcc || initialValues?.replyTo || initialValues?.followUpTo;
-      setShowMoreFields(!!hasMoreValues);
+      setShowCc(!!initialValues?.cc);
+      setShowBcc(!!initialValues?.bcc);
+      setShowReplyTo(!!initialValues?.replyTo);
+      setShowFollowUpTo(!!initialValues?.followUpTo);
       form.reset(initialValues || { to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
     } else {
       form.reset({ to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
       setAttachments([]);
-      setShowMoreFields(false);
+      setShowCc(false);
+      setShowBcc(false);
+      setShowReplyTo(false);
+      setShowFollowUpTo(false);
     }
   }, [isOpen, initialValues, form]);
 
@@ -95,80 +103,101 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="flex items-center gap-2">
+            <FormField
+              control={form.control}
+              name="to"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>To</FormLabel>
+                  <FormControl>
+                    <Input placeholder="To" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex items-center gap-4 text-sm">
+              {!showCc && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowCc(true)}>Add Cc</Button>}
+              {!showBcc && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowBcc(true)}>Add Bcc</Button>}
+              {!showReplyTo && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowReplyTo(true)}>Add Reply-To</Button>}
+              {!showFollowUpTo && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowFollowUpTo(true)}>Add Follow-Up-To</Button>}
+            </div>
+
+            {showCc && (
               <FormField
                 control={form.control}
-                name="to"
+                name="cc"
                 render={({ field }) => (
-                  <FormItem className="flex-1">
-                    <FormLabel className="sr-only">To</FormLabel>
-                    <FormControl>
-                      <Input placeholder="To" {...field} />
-                    </FormControl>
+                  <FormItem>
+                    <div className="flex items-center">
+                      <FormLabel>Cc</FormLabel>
+                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowCc(false); form.setValue('cc', ''); }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <FormControl><Input placeholder="Cc" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowMoreFields(!showMoreFields)}>
-                {showMoreFields ? "Hide" : "Cc/Bcc"}
-              </Button>
-            </div>
-            
-            {showMoreFields && (
-              <>
-                <FormField
-                  control={form.control}
-                  name="cc"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">Cc</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Cc" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="bcc"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">Bcc</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Bcc" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="replyTo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">Reply-To</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Reply-To" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="followUpTo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="sr-only">Follow-Up-To</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Follow-Up-To" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </>
+            )}
+
+            {showBcc && (
+              <FormField
+                control={form.control}
+                name="bcc"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center">
+                      <FormLabel>Bcc</FormLabel>
+                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowBcc(false); form.setValue('bcc', ''); }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <FormControl><Input placeholder="Bcc" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {showReplyTo && (
+              <FormField
+                control={form.control}
+                name="replyTo"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center">
+                      <FormLabel>Reply-To</FormLabel>
+                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowReplyTo(false); form.setValue('replyTo', ''); }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <FormControl><Input placeholder="Reply-To" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+
+            {showFollowUpTo && (
+              <FormField
+                control={form.control}
+                name="followUpTo"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center">
+                      <FormLabel>Follow-Up-To</FormLabel>
+                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowFollowUpTo(false); form.setValue('followUpTo', ''); }}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <FormControl><Input placeholder="Follow-Up-To" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             )}
 
             <FormField
