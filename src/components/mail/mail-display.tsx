@@ -1,15 +1,18 @@
 import { format } from "date-fns";
-import { Mail } from "@/types/mail";
+import { Mail, Attachment } from "@/types/mail";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "../ui/scroll-area";
+import { Paperclip, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface MailDisplayProps {
   mail: Mail | null;
+  onDownloadAttachment: (attachment: Attachment) => Promise<void>;
 }
 
-export function MailDisplay({ mail }: MailDisplayProps) {
+export function MailDisplay({ mail, onDownloadAttachment }: MailDisplayProps) {
   if (!mail) {
     return (
       <div className="p-8 text-center text-muted-foreground">
@@ -48,6 +51,38 @@ export function MailDisplay({ mail }: MailDisplayProps) {
             </div>
           </div>
           <Separator className="my-4" />
+          {mail.attachments && mail.attachments.length > 0 && (
+            <>
+              <div className="pb-4">
+                <h3 className="text-sm font-medium mb-2 flex items-center">
+                  <Paperclip className="h-4 w-4 mr-2" />
+                  Attachments ({mail.attachments.length})
+                </h3>
+                <div className="flex flex-col gap-2">
+                  {mail.attachments.map((att) => (
+                    <div key={att.id} className="flex items-center gap-2 rounded-md border p-2 text-sm">
+                      <div className="flex-1">
+                        <p className="font-medium truncate">{att.filename}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {Math.round(att.size / 1024)} KB
+                        </p>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onDownloadAttachment(att)}
+                        className="gap-1"
+                      >
+                        <Download className="h-4 w-4" />
+                        Download
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <Separator className="my-4" />
+            </>
+          )}
           <div className="prose prose-sm max-w-none dark:prose-invert">
             {mail.html ? (
               <iframe

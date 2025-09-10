@@ -17,13 +17,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useState, type FC } from "react";
-import { Mail } from "@/types/mail";
+import { Mail, Attachment } from "@/types/mail";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MailNav } from "@/components/mail/mail-nav";
 import { MailList } from "@/components/mail/mail-list";
 import { MailDisplay } from "@/components/mail/mail-display";
 import { ComposeMail, ComposeFormValues } from "@/components/mail/compose-mail";
-import { showSuccess, showError } from "@/utils/toast";
+import { showSuccess, showError, showLoading, dismissToast } from "@/utils/toast";
 
 const formSchema = z.object({
   imapHost: z.string().min(1, "IMAP Host is required"),
@@ -176,6 +176,8 @@ export default function IndexPage() {
   const [isSending, setIsSending] = useState(false);
   const [selectedMailbox, setSelectedMailbox] = useState("INBOX");
 
+  const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
+
   const fetchEmails = async (acc: MailAccount, mailbox: string) => {
     setIsLoading(true);
     try {
@@ -276,14 +278,51 @@ export default function IndexPage() {
       }
       showSuccess("Email sent successfully!");
       setIsComposeOpen(false);
-      // Optionally, refresh the 'Sent' folder
-      if (selectedMailbox === 'Sent') {
-        fetchEmails(account, 'Sent');
-      }
+      handleSelectMailbox("Sent");
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleDownloadAttachment = async (attachment: Attachment) => {
+    if (!account || !selectedMail) return;
+    const toastId = showLoading(`Downloading ${attachment.filename}...`);
+    try {
+      const response = await fetch('/api/mail/attachment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: account.imapHost,
+          port: account.imapPort,
+          username: account.username,
+          password: account.password,
+          mailbox: selectedMailbox,
+          uid: selectedMail.id,
+          attachmentId: attachment.id,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to download attachment.');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = attachment.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+      showSuccess(`${attachment.filename} downloaded.`);
+    } catch (e: any) {
+      showError(e.message || 'An unknown error occurred.');
+    } finally {
+      if(toastId) dismissToast(toastId);
     }
   };
 
@@ -297,8 +336,6 @@ export default function IndexPage() {
   if (!account) {
     return <LoginForm onSubmit={handleLogin} isLoading={isLoading} error={error} />;
   }
-
-  const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
 
   return (
     <div className="h-screen overflow-hidden">
@@ -314,14 +351,14 @@ export default function IndexPage() {
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={30} minSize={25}>
           {isLoading ? (
-            <div className="p-4 text-center">Loading emails...</div>
+            <div className="flex items-center justify-center h-full">Loading emails...</div>
           ) : (
             <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={setSelectedMailId} />
           )}
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail

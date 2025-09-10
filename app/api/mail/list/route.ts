@@ -70,6 +70,14 @@ export async function POST(req: NextRequest) {
             : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
 
         const parsed = await simpleParser(rawEmail);
+
+        const attachments = (parsed.attachments || []).map((att, index) => ({
+          id: att.contentId || att.cid || `${att.filename}-${index}`,
+          filename: att.filename || "untitled",
+          contentType: att.contentType || "application/octet-stream",
+          size: att.size || 0,
+        }));
+
         return {
           id: item.attributes.uid.toString(),
           from: {
@@ -85,6 +93,7 @@ export async function POST(req: NextRequest) {
           date: parsed.date?.toISOString() || new Date().toISOString(),
           text: parsed.text || "",
           html: typeof parsed.html === "string" ? parsed.html : "",
+          attachments,
         };
       })
     );

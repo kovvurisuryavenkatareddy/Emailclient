@@ -1,3 +1,10 @@
+export interface Attachment {
+  id: string;
+  filename: string;
+  contentType: string;
+  size: number;
+}
+
 export interface Mail {
   id: string;
   from: {
@@ -12,4 +19,5 @@ export interface Mail {
   date: string;
   text: string;
   html: string;
+  attachments: Attachment[];
 }
