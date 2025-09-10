@@ -48,7 +48,6 @@ export async function POST(req: NextRequest) {
     const uids = results.map((res) => res.attributes.uid).slice(-25).reverse();
 
     if (uids.length === 0) {
-      if (connection) connection.end();
       return NextResponse.json([]);
     }
 
@@ -59,7 +58,6 @@ export async function POST(req: NextRequest) {
         const rawEmailPart = item.parts.find((part) => part.which === "");
         if (!rawEmailPart || !rawEmailPart.body) return null;
 
-        // The body can be a stream or a string/buffer
         const rawEmail = typeof rawEmailPart.body === 'string' 
           ? rawEmailPart.body 
           : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
@@ -81,16 +79,8 @@ export async function POST(req: NextRequest) {
     );
 
     const filteredMails = mails.filter((m) => m !== null);
-
-    if (connection) {
-      connection.end();
-    }
-
     return NextResponse.json(filteredMails);
   } catch (err: any) {
-    if (connection) {
-      connection.end();
-    }
     if (err?.issues) {
       return NextResponse.json(
         { ok: false, reason: "invalid-body", issues: err.issues },
@@ -103,5 +93,9 @@ export async function POST(req: NextRequest) {
     if (/invalid credentials/i.test(msg)) reason = "invalid-credentials";
 
     return NextResponse.json({ ok: false, reason, message: msg }, { status: 400 });
+  } finally {
+    if (connection) {
+      connection.end();
+    }
   }
 }
