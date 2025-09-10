@@ -1,9 +1,15 @@
-import { Inbox, Send, Trash2, File, Archive, LogOut } from "lucide-react";
+import { Inbox, Send, Trash2, File, Archive, LogOut, PenSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function MailNav({ onLogout }: { onLogout: () => void }) {
+export function MailNav({ onLogout, onCompose }: { onLogout: () => void; onCompose: () => void }) {
   return (
     <div className="flex h-full flex-col p-2 bg-muted/50">
+      <div className="p-2">
+        <Button className="w-full" onClick={onCompose}>
+          <PenSquare className="mr-2 h-4 w-4" />
+          Compose
+        </Button>
+      </div>
       <div className="flex-1">
         <nav className="grid items-start gap-1 px-2 text-sm font-medium">
           <Button variant="ghost" className="justify-start gap-2 bg-muted">

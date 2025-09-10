@@ -22,10 +22,14 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { MailNav } from "@/components/mail/mail-nav";
 import { MailList } from "@/components/mail/mail-list";
 import { MailDisplay } from "@/components/mail/mail-display";
+import { ComposeMail, ComposeFormValues } from "@/components/mail/compose-mail";
+import { showSuccess, showError } from "@/utils/toast";
 
 const formSchema = z.object({
   imapHost: z.string().min(1, "IMAP Host is required"),
   imapPort: z.coerce.number().default(993),
+  smtpHost: z.string().min(1, "SMTP Host is required"),
+  smtpPort: z.coerce.number().default(587),
   username: z.string().email("Invalid email address").min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
 });
@@ -46,6 +50,8 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
     defaultValues: {
       imapHost: "",
       imapPort: 993,
+      smtpHost: "",
+      smtpPort: 587,
       username: "",
       password: "",
     },
@@ -67,32 +73,62 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
           )}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="imapHost"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>IMAP Host</FormLabel>
-                    <FormControl>
-                      <Input placeholder="imap.example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="imapPort"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>IMAP Port</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="993" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="imapHost"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>IMAP Host</FormLabel>
+                      <FormControl>
+                        <Input placeholder="imap.example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="imapPort"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>IMAP Port</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="993" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="smtpHost"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>SMTP Host</FormLabel>
+                      <FormControl>
+                        <Input placeholder="smtp.example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="smtpPort"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>SMTP Port</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="587" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               <FormField
                 control={form.control}
                 name="username"
@@ -136,6 +172,8 @@ export default function IndexPage() {
   const [selectedMailId, setSelectedMailId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isComposeOpen, setIsComposeOpen] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
@@ -170,6 +208,36 @@ export default function IndexPage() {
     }
   };
 
+  const handleSendMail = async (values: ComposeFormValues) => {
+    if (!account) return;
+    setIsSending(true);
+    try {
+      const response = await fetch("/api/mail/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          smtpHost: account.smtpHost,
+          smtpPort: account.smtpPort,
+          username: account.username,
+          password: account.password,
+          to: values.to,
+          subject: values.subject,
+          text: values.body,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to send email.");
+      }
+      showSuccess("Email sent successfully!");
+      setIsComposeOpen(false);
+    } catch (e: any) {
+      showError(e.message || "An unknown error occurred.");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const handleLogout = () => {
     setAccount(null);
     setEmails([]);
@@ -187,7 +255,7 @@ export default function IndexPage() {
     <div className="h-screen overflow-hidden">
       <ResizablePanelGroup direction="horizontal" className="min-h-screen max-h-screen items-stretch">
         <ResizablePanel defaultSize={15} minSize={15} maxSize={20}>
-          <MailNav onLogout={handleLogout} />
+          <MailNav onLogout={handleLogout} onCompose={() => setIsComposeOpen(true)} />
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={30} minSize={25}>
@@ -198,6 +266,12 @@ export default function IndexPage() {
           <MailDisplay mail={selectedMail} />
         </ResizablePanel>
       </ResizablePanelGroup>
+      <ComposeMail
+        isOpen={isComposeOpen}
+        onOpenChange={setIsComposeOpen}
+        onSend={handleSendMail}
+        isSending={isSending}
+      />
     </div>
   );
 }
