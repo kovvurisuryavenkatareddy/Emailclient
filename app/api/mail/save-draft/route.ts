@@ -10,20 +10,30 @@ const BodySchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
   to: z.string(),
+  cc: z.string().optional(),
+  bcc: z.string().optional(),
+  replyTo: z.string().optional(),
+  followUpTo: z.string().optional(),
   subject: z.string(),
   body: z.string(),
 });
 
-function buildMail(from: string, to: string, subject: string, body: string) {
+function buildMail(from: string, body: z.infer<typeof BodySchema>) {
   const headers = [
     `From: ${from}`,
-    `To: ${to}`,
-    `Subject: ${subject}`,
+    `To: ${body.to}`,
+    `Subject: ${body.subject}`,
     `Date: ${new Date().toUTCString()}`,
-    'Content-Type: text/plain; charset=utf-8',
-    '', // empty line separates headers from body
-    body,
   ];
+  if (body.cc) headers.push(`Cc: ${body.cc}`);
+  if (body.bcc) headers.push(`Bcc: ${body.bcc}`);
+  if (body.replyTo) headers.push(`Reply-To: ${body.replyTo}`);
+  if (body.followUpTo) headers.push(`Follow-Up-To: ${body.followUpTo}`);
+  
+  headers.push('Content-Type: text/plain; charset=utf-8');
+  headers.push(''); // empty line separates headers from body
+  headers.push(body.body);
+
   return headers.join('\r\n');
 }
 
@@ -45,7 +55,7 @@ export async function POST(req: NextRequest) {
       },
     };
 
-    const rawMail = buildMail(body.username, body.to, body.subject, body.body);
+    const rawMail = buildMail(body.username, body);
 
     connection = await imaps.connect(config);
     await connection.append(rawMail, { mailbox: 'INBOX.Drafts' });

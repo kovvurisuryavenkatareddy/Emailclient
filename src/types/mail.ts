@@ -15,6 +15,19 @@ export interface Mail {
     name: string;
     address: string;
   }[];
+  cc?: {
+    name: string;
+    address: string;
+  }[];
+  bcc?: {
+    name: string;
+    address: string;
+  }[];
+  replyTo?: {
+    name: string;
+    address: string;
+  }[];
+  followUpTo?: string;
   subject: string;
   date: string;
   text: string;

@@ -10,6 +10,10 @@ const BodySchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
   to: z.string().email(),
+  cc: z.string().optional(),
+  bcc: z.string().optional(),
+  replyTo: z.string().optional(),
+  followUpTo: z.string().optional(),
   subject: z.string(),
   text: z.string(),
 });
@@ -24,6 +28,10 @@ export async function POST(req: NextRequest) {
       username: formData.get("username"),
       password: formData.get("password"),
       to: formData.get("to"),
+      cc: formData.get("cc"),
+      bcc: formData.get("bcc"),
+      replyTo: formData.get("replyTo"),
+      followUpTo: formData.get("followUpTo"),
       subject: formData.get("subject"),
       text: formData.get("text"),
     };
@@ -60,12 +68,16 @@ export async function POST(req: NextRequest) {
       })
     );
 
-    const mailOptions = {
+    const mailOptions: nodemailer.SendMailOptions = {
       from: `"${body.username}" <${body.username}>`,
       to: body.to,
+      cc: body.cc,
+      bcc: body.bcc,
+      replyTo: body.replyTo,
       subject: body.subject,
       text: body.text,
       attachments: attachments,
+      headers: body.followUpTo ? { 'Follow-Up-To': body.followUpTo } : undefined,
     };
 
     await transporter.sendMail(mailOptions);

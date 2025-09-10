@@ -78,6 +78,9 @@ export async function POST(req: NextRequest) {
           size: att.size || 0,
         }));
 
+        const followUpToHeader = parsed.headers.get('follow-up-to');
+        const followUpTo = typeof followUpToHeader === 'string' ? followUpToHeader : undefined;
+
         return {
           id: item.attributes.uid.toString(),
           from: {
@@ -89,6 +92,22 @@ export async function POST(req: NextRequest) {
               name: t.name || "",
               address: t.address || "",
             })) || [],
+          cc:
+            parsed.cc?.value.map((t) => ({
+              name: t.name || "",
+              address: t.address || "",
+            })) || [],
+          bcc:
+            parsed.bcc?.value.map((t) => ({
+              name: t.name || "",
+              address: t.address || "",
+            })) || [],
+          replyTo:
+            parsed.replyTo?.value.map((t) => ({
+              name: t.name || "",
+              address: t.address || "",
+            })) || [],
+          followUpTo: followUpTo,
           subject: parsed.subject || "",
           date: parsed.date?.toISOString() || new Date().toISOString(),
           text: parsed.text || "",

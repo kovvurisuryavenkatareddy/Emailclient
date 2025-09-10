@@ -11,7 +11,11 @@ import { Paperclip, X } from "lucide-react";
 import { showError } from "@/utils/toast";
 
 const composeSchema = z.object({
-  to: z.string().email("Invalid email address"),
+  to: z.string().min(1, "To field is required").refine(val => val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'To' emails are invalid" }),
+  cc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Cc' emails are invalid" }),
+  bcc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Bcc' emails are invalid" }),
+  replyTo: z.string().optional().refine(val => !val || z.string().email().safeParse(val.trim()).success, { message: "Invalid Reply-To email" }),
+  followUpTo: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Follow-Up-To' emails are invalid" }),
   subject: z.string().min(1, "Subject is required"),
   body: z.string(),
 });
@@ -33,21 +37,28 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
     resolver: zodResolver(composeSchema),
     defaultValues: {
       to: "",
+      cc: "",
+      bcc: "",
+      replyTo: "",
+      followUpTo: "",
       subject: "",
       body: "",
     },
   });
 
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [showMoreFields, setShowMoreFields] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (isOpen) {
-      form.reset(initialValues || { to: "", subject: "", body: "" });
+      const hasMoreValues = initialValues?.cc || initialValues?.bcc || initialValues?.replyTo || initialValues?.followUpTo;
+      setShowMoreFields(!!hasMoreValues);
+      form.reset(initialValues || { to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
     } else {
-      // Reset form and attachments when dialog is closed
-      form.reset({ to: "", subject: "", body: "" });
+      form.reset({ to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
       setAttachments([]);
+      setShowMoreFields(false);
     }
   }, [isOpen, initialValues, form]);
 
@@ -84,25 +95,88 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="to"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>To</FormLabel>
-                  <FormControl>
-                    <Input placeholder="recipient@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="flex items-center gap-2">
+              <FormField
+                control={form.control}
+                name="to"
+                render={({ field }) => (
+                  <FormItem className="flex-1">
+                    <FormLabel className="sr-only">To</FormLabel>
+                    <FormControl>
+                      <Input placeholder="To" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowMoreFields(!showMoreFields)}>
+                {showMoreFields ? "Hide" : "Cc/Bcc"}
+              </Button>
+            </div>
+            
+            {showMoreFields && (
+              <>
+                <FormField
+                  control={form.control}
+                  name="cc"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="sr-only">Cc</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Cc" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="bcc"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="sr-only">Bcc</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Bcc" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="replyTo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="sr-only">Reply-To</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Reply-To" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="followUpTo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="sr-only">Follow-Up-To</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Follow-Up-To" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </>
+            )}
+
             <FormField
               control={form.control}
               name="subject"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Subject</FormLabel>
+                  <FormLabel className="sr-only">Subject</FormLabel>
                   <FormControl>
                     <Input placeholder="Subject" {...field} />
                   </FormControl>
@@ -115,7 +189,7 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
               name="body"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Body</FormLabel>
+                  <FormLabel className="sr-only">Body</FormLabel>
                   <FormControl>
                     <Textarea placeholder="Write your message here..." className="min-h-[200px]" {...field} />
                   </FormControl>

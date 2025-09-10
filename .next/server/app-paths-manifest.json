@@ -1,6 +1,5 @@
 {
   "/page": "app/page.js",
-  "/api/mail/mark-as-read/route": "app/api/mail/mark-as-read/route.js",
   "/api/mail/list/route": "app/api/mail/list/route.js",
-  "/api/mail/save-draft/route": "app/api/mail/save-draft/route.js"
+  "/api/mail/send/route": "app/api/mail/send/route.js"
 }

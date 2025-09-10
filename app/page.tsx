@@ -297,7 +297,11 @@ export default function IndexPage() {
 
     if (selectedMailbox === 'INBOX.Drafts') {
       setComposeInitialValues({
-        to: mail.to[0]?.address || '',
+        to: mail.to?.map(t => t.address).join(', '),
+        cc: mail.cc?.map(t => t.address).join(', '),
+        bcc: mail.bcc?.map(t => t.address).join(', '),
+        replyTo: mail.replyTo?.[0]?.address,
+        followUpTo: mail.followUpTo,
         subject: mail.subject,
         body: mail.text,
       });
@@ -320,6 +324,10 @@ export default function IndexPage() {
       formData.append('username', account.username);
       formData.append('password', account.password);
       formData.append('to', values.to);
+      if (values.cc) formData.append('cc', values.cc);
+      if (values.bcc) formData.append('bcc', values.bcc);
+      if (values.replyTo) formData.append('replyTo', values.replyTo);
+      if (values.followUpTo) formData.append('followUpTo', values.followUpTo);
       formData.append('subject', values.subject);
       formData.append('text', values.body);
       attachments.forEach(file => {
@@ -356,9 +364,7 @@ export default function IndexPage() {
           port: account.imapPort,
           username: account.username,
           password: account.password,
-          to: values.to,
-          subject: values.subject,
-          body: values.body,
+          ...values,
         }),
       });
       const data = await response.json();
@@ -445,7 +451,7 @@ export default function IndexPage() {
       a.href = url;
       a.download = attachment.filename;
       document.body.appendChild(a);
-      a.click();
+a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
       showSuccess(`${attachment.filename} downloaded.`);
@@ -461,8 +467,11 @@ export default function IndexPage() {
     const replySubject = selectedMail.subject.startsWith("Re: ") ? selectedMail.subject : `Re: ${selectedMail.subject}`;
     const replyBody = `\n\n\n--- On ${new Date(selectedMail.date).toLocaleString()}, ${selectedMail.from.name || selectedMail.from.address} wrote: ---\n>${selectedMail.text.split('\n').join('\n> ')}`;
     
+    const replyToAddress = selectedMail.replyTo?.[0]?.address || selectedMail.from.address;
+
     setComposeInitialValues({
-        to: selectedMail.from.address,
+        to: replyToAddress,
+        cc: selectedMail.to.map(t => t.address).join(', '),
         subject: replySubject,
         body: replyBody,
     });
