@@ -180,6 +180,8 @@ export default function IndexPage() {
 
   const fetchEmails = async (acc: MailAccount, mailbox: string) => {
     setIsLoading(true);
+    setEmails([]);
+    setSelectedMailId(null);
     try {
       const response = await fetch("/api/mail/list", {
         method: "POST",
@@ -253,6 +255,48 @@ export default function IndexPage() {
       setSelectedMailbox(mailbox);
       fetchEmails(account, mailbox);
     }
+  };
+
+  const handleMarkAsRead = async (mailId: string) => {
+    if (!account) return;
+
+    // Optimistically update the UI
+    setEmails(prevEmails =>
+      prevEmails.map(email =>
+        email.id === mailId ? { ...email, seen: true } : email
+      )
+    );
+
+    try {
+      await fetch('/api/mail/mark-as-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: account.imapHost,
+          port: account.imapPort,
+          username: account.username,
+          password: account.password,
+          mailbox: selectedMailbox,
+          uid: mailId,
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to mark as read on server", e);
+      // Revert if API call fails (optional)
+      setEmails(prevEmails =>
+        prevEmails.map(email =>
+          email.id === mailId ? { ...email, seen: false } : email
+        )
+      );
+    }
+  };
+
+  const handleSelectMail = (id: string) => {
+    const mail = emails.find((m) => m.id === id);
+    if (mail && !mail.seen) {
+      handleMarkAsRead(id);
+    }
+    setSelectedMailId(id);
   };
 
   const handleSendMail = async (values: ComposeFormValues) => {
@@ -353,7 +397,7 @@ export default function IndexPage() {
           {isLoading ? (
             <div className="flex items-center justify-center h-full">Loading emails...</div>
           ) : (
-            <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={setSelectedMailId} />
+            <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} />
           )}
         </ResizablePanel>
         <ResizableHandle withHandle />

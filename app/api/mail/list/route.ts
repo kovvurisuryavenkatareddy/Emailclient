@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
           text: parsed.text || "",
           html: typeof parsed.html === "string" ? parsed.html : "",
           attachments,
+          seen: item.attributes.flags.includes('\\Seen'),
         };
       })
     );

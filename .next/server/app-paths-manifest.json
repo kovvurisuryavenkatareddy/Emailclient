@@ -1,4 +1,4 @@
 {
-  "/api/mail/list/route": "app/api/mail/list/route.js",
+  "/api/mail/attachment/route": "app/api/mail/attachment/route.js",
   "/page": "app/page.js"
 }

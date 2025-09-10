@@ -20,4 +20,5 @@ export interface Mail {
   text: string;
   html: string;
   attachments: Attachment[];
+  seen: boolean;
 }

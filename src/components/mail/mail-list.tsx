@@ -25,13 +25,15 @@ export function MailList({ items, selectedMailId, onSelectMail }: MailListProps)
             <div className="flex w-full flex-col gap-1">
               <div className="flex items-center">
                 <div className="flex items-center gap-2">
-                  <div className="font-semibold">{item.from.name || item.from.address}</div>
+                  <div className={cn("font-semibold", !item.seen && "font-bold")}>
+                    {item.from.name || item.from.address}
+                  </div>
                 </div>
                 <div className={cn("ml-auto text-xs", selectedMailId === item.id ? "text-foreground" : "text-muted-foreground")}>
                   {formatDistanceToNow(new Date(item.date), { addSuffix: true })}
                 </div>
               </div>
-              <div className="text-xs font-medium">{item.subject}</div>
+              <div className={cn("text-xs font-medium", !item.seen && "font-bold")}>{item.subject}</div>
             </div>
             <div className="line-clamp-2 text-xs text-muted-foreground">
               {item.text.substring(0, 300)}
