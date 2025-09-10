@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "../ui/scroll-area";
-import { Paperclip, Download, Trash2 } from "lucide-react";
+import { Paperclip, Download, Trash2, Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -12,9 +12,10 @@ interface MailDisplayProps {
   mail: Mail | null;
   onDownloadAttachment: (attachment: Attachment) => Promise<void>;
   onDelete: () => void;
+  onReply: () => void;
 }
 
-export function MailDisplay({ mail, onDownloadAttachment, onDelete }: MailDisplayProps) {
+export function MailDisplay({ mail, onDownloadAttachment, onDelete, onReply }: MailDisplayProps) {
   if (!mail) {
     return (
       <div className="p-8 text-center text-muted-foreground">
@@ -36,6 +37,15 @@ export function MailDisplay({ mail, onDownloadAttachment, onDelete }: MailDispla
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Delete</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={onReply} disabled={!mail}>
+                  <Reply className="h-4 w-4" />
+                  <span className="sr-only">Reply</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Reply</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>

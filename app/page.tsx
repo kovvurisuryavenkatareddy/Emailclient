@@ -176,6 +176,7 @@ export default function IndexPage() {
   const [isSending, setIsSending] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [selectedMailbox, setSelectedMailbox] = useState("INBOX");
+  const [composeInitialValues, setComposeInitialValues] = useState<Partial<ComposeFormValues> | undefined>(undefined);
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
 
@@ -261,7 +262,6 @@ export default function IndexPage() {
   const handleMarkAsRead = async (mailId: string) => {
     if (!account) return;
 
-    // Optimistically update the UI
     setEmails(prevEmails =>
       prevEmails.map(email =>
         email.id === mailId ? { ...email, seen: true } : email
@@ -283,7 +283,6 @@ export default function IndexPage() {
       });
     } catch (e) {
       console.error("Failed to mark as read on server", e);
-      // Revert if API call fails (optional)
       setEmails(prevEmails =>
         prevEmails.map(email =>
           email.id === mailId ? { ...email, seen: false } : email
@@ -294,28 +293,42 @@ export default function IndexPage() {
 
   const handleSelectMail = (id: string) => {
     const mail = emails.find((m) => m.id === id);
-    if (mail && !mail.seen) {
-      handleMarkAsRead(id);
+    if (!mail) return;
+
+    if (selectedMailbox === 'INBOX.Drafts') {
+      setComposeInitialValues({
+        to: mail.to[0]?.address || '',
+        subject: mail.subject,
+        body: mail.text,
+      });
+      setIsComposeOpen(true);
+    } else {
+      if (!mail.seen) {
+        handleMarkAsRead(id);
+      }
     }
     setSelectedMailId(id);
   };
 
-  const handleSendMail = async (values: ComposeFormValues) => {
+  const handleSendMail = async (values: ComposeFormValues, attachments: File[]) => {
     if (!account) return;
     setIsSending(true);
     try {
+      const formData = new FormData();
+      formData.append('smtpHost', account.smtpHost);
+      formData.append('smtpPort', String(account.smtpPort));
+      formData.append('username', account.username);
+      formData.append('password', account.password);
+      formData.append('to', values.to);
+      formData.append('subject', values.subject);
+      formData.append('text', values.body);
+      attachments.forEach(file => {
+        formData.append('attachments', file);
+      });
+
       const response = await fetch("/api/mail/send", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          smtpHost: account.smtpHost,
-          smtpPort: account.smtpPort,
-          username: account.username,
-          password: account.password,
-          to: values.to,
-          subject: values.subject,
-          text: values.body,
-        }),
+        body: formData,
       });
       const data = await response.json();
       if (!response.ok) {
@@ -443,6 +456,19 @@ export default function IndexPage() {
     }
   };
 
+  const handleReply = () => {
+    if (!selectedMail) return;
+    const replySubject = selectedMail.subject.startsWith("Re: ") ? selectedMail.subject : `Re: ${selectedMail.subject}`;
+    const replyBody = `\n\n\n--- On ${new Date(selectedMail.date).toLocaleString()}, ${selectedMail.from.name || selectedMail.from.address} wrote: ---\n>${selectedMail.text.split('\n').join('\n> ')}`;
+    
+    setComposeInitialValues({
+        to: selectedMail.from.address,
+        subject: replySubject,
+        body: replyBody,
+    });
+    setIsComposeOpen(true);
+  };
+
   const handleLogout = () => {
     setAccount(null);
     setEmails([]);
@@ -475,16 +501,22 @@ export default function IndexPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail
         isOpen={isComposeOpen}
-        onOpenChange={setIsComposeOpen}
+        onOpenChange={(isOpen) => {
+          setIsComposeOpen(isOpen);
+          if (!isOpen) {
+            setComposeInitialValues(undefined);
+          }
+        }}
         onSend={handleSendMail}
         isSending={isSending}
         onSaveDraft={handleSaveDraft}
         isSavingDraft={isSavingDraft}
+        initialValues={composeInitialValues}
       />
     </div>
   );
