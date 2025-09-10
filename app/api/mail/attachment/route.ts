@@ -3,6 +3,8 @@ import imaps from "imap-simple";
 import { simpleParser } from "mailparser";
 import { z } from "zod";
 
+export const maxDuration = 60; // Allow up to 60 seconds for attachment downloads
+
 const BodySchema = z.object({
   host: z.string().trim().min(1),
   port: z.number().int().min(1),
@@ -26,7 +28,7 @@ export async function POST(req: NextRequest) {
         host: body.host,
         port: body.port,
         tls: true,
-        authTimeout: 15000,
+        authTimeout: 30000, // Increased auth timeout
         tlsOptions: { rejectUnauthorized: false },
       },
     };

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
         host: body.host,
         port: body.port,
         tls: true,
-        authTimeout: 15000, // Increased auth timeout
+        authTimeout: 30000, // Increased auth timeout
         tlsOptions: {
           rejectUnauthorized: false,
         },
