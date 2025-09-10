@@ -1,4 +1,4 @@
-// File: C:\Users\saikrishna\dyad-apps\brave-owl-snap\app\layout.tsx
+// File: C:\Users\Surya\dyad-apps\brave-owl-snap\app\layout.tsx
 import * as entry from '../../../app/layout.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

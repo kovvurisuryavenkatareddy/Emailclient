@@ -9,132 +9,53 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FC } from "react";
+import { Mail } from "@/types/mail";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { MailNav } from "@/components/mail/mail-nav";
+import { MailList } from "@/components/mail/mail-list";
+import { MailDisplay } from "@/components/mail/mail-display";
 
 const formSchema = z.object({
-  host: z.string().min(1, "Host is required"),
-  port: z.coerce.number().min(1, "Port is required").max(65535, "Port must be between 1 and 65535"),
-  security: z.enum(["ssl", "starttls"], { required_error: "Security option is required" }),
-  username: z.string().min(1, "Username is required"),
+  imapHost: z.string().min(1, "IMAP Host is required"),
+  imapPort: z.coerce.number().default(993),
+  username: z.string().email("Invalid email address").min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
-  remember: z.boolean().default(false),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-export default function IndexPage() {
-  const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+interface MailAccount extends FormValues {}
 
+interface LoginFormProps {
+  onSubmit: (values: FormValues) => Promise<void>;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      host: "",
-      port: undefined,
+      imapHost: "",
+      imapPort: 993,
       username: "",
       password: "",
-      remember: false,
     },
   });
-
-  useEffect(() => {
-    const rememberedHost = localStorage.getItem("smtp_host");
-    const rememberedUsername = localStorage.getItem("smtp_username");
-    if (rememberedHost && rememberedUsername) {
-      form.setValue("host", rememberedHost);
-      form.setValue("username", rememberedUsername);
-      form.setValue("remember", true);
-    }
-  }, [form]);
-
-  const security = form.watch("security");
-  useEffect(() => {
-    const currentPort = form.getValues("port");
-    if (security === "ssl" && (!currentPort || currentPort === 587)) {
-      form.setValue("port", 465);
-    } else if (security === "starttls" && (!currentPort || currentPort === 465)) {
-      form.setValue("port", 587);
-    }
-  }, [security, form]);
-
-  const onSubmit = async (values: FormValues) => {
-    setIsLoading(true);
-    setError(null);
-
-    if (values.remember) {
-      localStorage.setItem("smtp_host", values.host);
-      localStorage.setItem("smtp_username", values.username);
-    } else {
-      localStorage.removeItem("smtp_host");
-      localStorage.removeItem("smtp_username");
-    }
-
-    try {
-      const response = await fetch("/api/smtp/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          host: values.host.trim(),
-          port: values.port, // react-hook-form with Zod coercion provides a number
-          security: values.security,
-          username: values.username.trim(),
-          password: values.password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.ok) {
-        router.push(`/success?host=${encodeURIComponent(values.host)}`);
-      } else {
-        if (data?.issues?.length) {
-          setError(
-            "Invalid form: " +
-            data.issues.map((i: any) => `${i.path?.join(".")}: ${i.message}`).join(", ")
-          );
-        } else {
-          const friendlyMessage = {
-            "invalid-credentials": "Invalid username or password.",
-            "tls-error": "TLS/Certificate error. Check SSL vs STARTTLS or the server certificate.",
-            "security-mismatch": "Security/port mismatch. Try SSL:465 or STARTTLS:587.",
-          }[data?.reason] || "Server unreachable or bad request. Check host and port.";
-          setError(friendlyMessage);
-        }
-      }
-    } catch (e) {
-      setError("Network error. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleReset = () => {
-    form.reset({
-      host: "",
-      port: undefined,
-      username: "",
-      password: "",
-      remember: false,
-      security: undefined,
-    });
-    setError(null);
-  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>SMTP Connection Tester</CardTitle>
+          <CardTitle>Connect to Mail Server</CardTitle>
         </CardHeader>
         <CardContent>
           {error && (
@@ -148,70 +69,38 @@ export default function IndexPage() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
-                name="host"
+                name="imapHost"
                 render={({ field }) => (
                   <FormItem>
-                    <label htmlFor="host">SMTP Host</label>
+                    <FormLabel>IMAP Host</FormLabel>
                     <FormControl>
-                      <Input id="host" placeholder="smtp.example.com" {...field} />
+                      <Input placeholder="imap.example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="port"
-                  render={({ field }) => (
-                    <FormItem>
-                      <label htmlFor="port">Port</label>
-                      <FormControl>
-                        <Input id="port" type="number" placeholder="465" {...field} value={field.value ?? ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="security"
-                  render={({ field }) => (
-                    <FormItem className="space-y-3">
-                       <label>Security</label>
-                      <FormControl>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          value={field.value ?? ''}
-                          className="flex items-center space-x-4 pt-2"
-                        >
-                          <FormItem className="flex items-center space-x-2 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="ssl" id="ssl" />
-                            </FormControl>
-                            <label htmlFor="ssl" className="font-normal">SSL</label>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-2 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="starttls" id="starttls" />
-                            </FormControl>
-                            <label htmlFor="starttls" className="font-normal">STARTTLS</label>
-                          </FormItem>
-                        </RadioGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="imapPort"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>IMAP Port</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="993" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <label htmlFor="username">Username</label>
+                    <FormLabel>Username (Email)</FormLabel>
                     <FormControl>
-                      <Input id="username" placeholder="user@example.com" {...field} />
+                      <Input placeholder="user@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -222,46 +111,93 @@ export default function IndexPage() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <label htmlFor="password">Password</label>
+                    <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input id="password" type="password" {...field} />
+                      <Input type="password" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="remember"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        id="remember"
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <label htmlFor="remember">
-                        Remember host & username
-                      </label>
-                    </div>
-                  </FormItem>
-                )}
-              />
-              <div className="flex items-center justify-between">
-                <Button type="submit" disabled={isLoading || !form.formState.isValid}>
-                  {isLoading ? "Connecting..." : "Connect"}
-                </Button>
-                <Button type="button" variant="link" onClick={handleReset}>
-                  Reset
-                </Button>
-              </div>
+              <Button type="submit" disabled={isLoading} className="w-full">
+                {isLoading ? "Connecting..." : "Connect"}
+              </Button>
             </form>
           </Form>
         </CardContent>
       </Card>
+    </div>
+  );
+};
+
+export default function IndexPage() {
+  const [account, setAccount] = useState<MailAccount | null>(null);
+  const [emails, setEmails] = useState<Mail[]>([]);
+  const [selectedMailId, setSelectedMailId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (values: FormValues) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/mail/list", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: values.imapHost,
+          port: values.imapPort,
+          username: values.username,
+          password: values.password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to connect to IMAP server.");
+      }
+
+      setEmails(data);
+      setAccount(values);
+      if (data.length > 0) {
+        setSelectedMailId(data[0].id);
+      }
+    } catch (e: any) {
+      setError(e.message || "An unknown error occurred.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setAccount(null);
+    setEmails([]);
+    setSelectedMailId(null);
+    setError(null);
+  };
+
+  if (!account) {
+    return <LoginForm onSubmit={onSubmit} isLoading={isLoading} error={error} />;
+  }
+
+  const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
+
+  return (
+    <div className="h-screen overflow-hidden">
+      <ResizablePanelGroup direction="horizontal" className="min-h-screen max-h-screen items-stretch">
+        <ResizablePanel defaultSize={15} minSize={15} maxSize={20}>
+          <MailNav onLogout={handleLogout} />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={30} minSize={25}>
+          <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={setSelectedMailId} />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={55}>
+          <MailDisplay mail={selectedMail} />
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
   );
 }

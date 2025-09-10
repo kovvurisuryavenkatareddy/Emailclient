@@ -35,9 +35,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var next_dist_build_webpack_loaders_next_flight_loader_module_proxy__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! next/dist/build/webpack/loaders/next-flight-loader/module-proxy */ "(rsc)/./node_modules/.pnpm/next@14.2.32_react-dom@18.3.1_react@18.3.1__react@18.3.1/node_modules/next/dist/build/webpack/loaders/next-flight-loader/module-proxy.js");
 
 
-const e0 = (0,next_dist_build_webpack_loaders_next_flight_loader_module_proxy__WEBPACK_IMPORTED_MODULE_0__.createProxy)(String.raw`C:\Users\saikrishna\dyad-apps\brave-owl-snap\node_modules\.pnpm\next-themes@0.3.0_react-dom_02ecbd929a5bac799ec9e5c06bf21e53\node_modules\next-themes\dist\index.mjs#ThemeProvider`);
+const e0 = (0,next_dist_build_webpack_loaders_next_flight_loader_module_proxy__WEBPACK_IMPORTED_MODULE_0__.createProxy)(String.raw`C:\Users\Surya\dyad-apps\brave-owl-snap\node_modules\.pnpm\next-themes@0.3.0_react-dom_02ecbd929a5bac799ec9e5c06bf21e53\node_modules\next-themes\dist\index.mjs#ThemeProvider`);
 
-const e1 = (0,next_dist_build_webpack_loaders_next_flight_loader_module_proxy__WEBPACK_IMPORTED_MODULE_0__.createProxy)(String.raw`C:\Users\saikrishna\dyad-apps\brave-owl-snap\node_modules\.pnpm\next-themes@0.3.0_react-dom_02ecbd929a5bac799ec9e5c06bf21e53\node_modules\next-themes\dist\index.mjs#useTheme`);
+const e1 = (0,next_dist_build_webpack_loaders_next_flight_loader_module_proxy__WEBPACK_IMPORTED_MODULE_0__.createProxy)(String.raw`C:\Users\Surya\dyad-apps\brave-owl-snap\node_modules\.pnpm\next-themes@0.3.0_react-dom_02ecbd929a5bac799ec9e5c06bf21e53\node_modules\next-themes\dist\index.mjs#useTheme`);
 
 
 /***/ })
