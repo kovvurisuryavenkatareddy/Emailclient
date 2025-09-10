@@ -322,7 +322,7 @@ export default function IndexPage() {
       }
       showSuccess("Email sent successfully!");
       setIsComposeOpen(false);
-      handleSelectMailbox("Sent");
+      handleSelectMailbox("INBOX.Sent");
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
     } finally {

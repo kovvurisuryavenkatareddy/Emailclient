@@ -11,10 +11,10 @@ interface MailNavProps {
 
 const mailboxes = [
   { name: "INBOX", icon: Inbox, label: "Inbox" },
-  { name: "Sent", icon: Send, label: "Sent" },
-  { name: "Drafts", icon: File, label: "Drafts" },
-  { name: "Archive", icon: Archive, label: "Archive" },
-  { name: "Trash", icon: Trash2, label: "Trash" },
+  { name: "INBOX.Sent", icon: Send, label: "Sent" },
+  { name: "INBOX.Drafts", icon: File, label: "Drafts" },
+  { name: "INBOX.Archive", icon: Archive, label: "Archive" },
+  { name: "INBOX.Trash", icon: Trash2, label: "Trash" },
 ];
 
 export function MailNav({ onLogout, onCompose, onSelectMailbox, selectedMailbox }: MailNavProps) {

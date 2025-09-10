@@ -18,7 +18,8 @@ export function MailList({ items, selectedMailId, onSelectMail }: MailListProps)
             key={item.id}
             className={cn(
               "flex flex-col items-start gap-2 rounded-lg border p-3 text-left text-sm transition-all hover:bg-accent",
-              selectedMailId === item.id && "bg-muted"
+              selectedMailId === item.id && "bg-muted",
+              !item.seen && "bg-accent"
             )}
             onClick={() => onSelectMail(item.id)}
           >
