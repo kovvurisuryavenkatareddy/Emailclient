@@ -16,12 +16,18 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState, type FC } from "react";
+import { useState, type FC, useEffect } from "react";
+import { Mail } from "@/types/mail";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MailNav } from "@/components/mail/mail-nav";
+import { MailList } from "@/components/mail/mail-list";
+import { MailDisplay } from "@/components/mail/mail-display";
 import { ComposeMail, ComposeFormValues } from "@/components/mail/compose-mail";
 import { showSuccess, showError } from "@/utils/toast";
 
 const formSchema = z.object({
+  imapHost: z.string().min(1, "IMAP Host is required"),
+  imapPort: z.coerce.number().default(993),
   smtpHost: z.string().min(1, "SMTP Host is required"),
   smtpPort: z.coerce.number().default(465),
   username: z.string().email("Invalid email address").min(1, "Username is required"),
@@ -42,6 +48,8 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      imapHost: "imap.hostinger.com",
+      imapPort: 993,
       smtpHost: "smtp.hostinger.com",
       smtpPort: 465,
       username: "",
@@ -53,7 +61,7 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Connect to SMTP Server</CardTitle>
+          <CardTitle>Connect to Mail Server</CardTitle>
         </CardHeader>
         <CardContent>
           {error && (
@@ -65,6 +73,34 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
           )}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="imapHost"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>IMAP Host</FormLabel>
+                      <FormControl>
+                        <Input placeholder="imap.example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="imapPort"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>IMAP Port</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="993" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -132,37 +168,59 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
 
 export default function IndexPage() {
   const [account, setAccount] = useState<MailAccount | null>(null);
+  const [emails, setEmails] = useState<Mail[]>([]);
+  const [selectedMailId, setSelectedMailId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [selectedMailbox, setSelectedMailbox] = useState("INBOX");
 
-  const onSubmit = async (values: FormValues) => {
+  const fetchEmails = async (acc: MailAccount, mailbox: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/mail/verify", {
+      const response = await fetch("/api/mail/list", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          smtpHost: values.smtpHost,
-          smtpPort: values.smtpPort,
-          username: values.username,
-          password: values.password,
+          host: acc.imapHost,
+          port: acc.imapPort,
+          username: acc.username,
+          password: acc.password,
+          mailbox: mailbox,
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to connect to SMTP server.");
+        throw new Error(data.message || `Failed to fetch emails from ${mailbox}.`);
       }
 
-      setAccount(values);
+      setEmails(data);
+      if (data.length > 0) {
+        setSelectedMailId(data[0].id);
+      } else {
+        setSelectedMailId(null);
+      }
     } catch (e: any) {
       setError(e.message || "An unknown error occurred.");
+      showError(e.message || "An unknown error occurred.");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleLogin = async (values: FormValues) => {
+    setAccount(values);
+    await fetchEmails(values, selectedMailbox);
+  };
+
+  const handleSelectMailbox = (mailbox: string) => {
+    if (account) {
+      setSelectedMailbox(mailbox);
+      fetchEmails(account, mailbox);
     }
   };
 
@@ -189,6 +247,10 @@ export default function IndexPage() {
       }
       showSuccess("Email sent successfully!");
       setIsComposeOpen(false);
+      // Optionally, refresh the 'Sent' folder
+      if (selectedMailbox === 'Sent') {
+        fetchEmails(account, 'Sent');
+      }
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
     } finally {
@@ -198,26 +260,41 @@ export default function IndexPage() {
 
   const handleLogout = () => {
     setAccount(null);
+    setEmails([]);
+    setSelectedMailId(null);
     setError(null);
   };
 
   if (!account) {
-    return <LoginForm onSubmit={onSubmit} isLoading={isLoading} error={error} />;
+    return <LoginForm onSubmit={handleLogin} isLoading={isLoading} error={error} />;
   }
 
+  const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
+
   return (
-    <div className="h-screen flex">
-      <div className="w-64 border-r">
-        <MailNav onLogout={handleLogout} onCompose={() => setIsComposeOpen(true)} />
-      </div>
-      <div className="flex-1 flex items-center justify-center bg-muted/20">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold">SMTP Mail Sender</h1>
-          <p className="text-muted-foreground">
-            You are connected. Click "Compose" to send an email.
-          </p>
-        </div>
-      </div>
+    <div className="h-screen overflow-hidden">
+      <ResizablePanelGroup direction="horizontal" className="min-h-screen max-h-screen items-stretch">
+        <ResizablePanel defaultSize={15} minSize={15} maxSize={20}>
+          <MailNav
+            onLogout={handleLogout}
+            onCompose={() => setIsComposeOpen(true)}
+            onSelectMailbox={handleSelectMailbox}
+            selectedMailbox={selectedMailbox}
+          />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={30} minSize={25}>
+          {isLoading ? (
+            <div className="p-4 text-center">Loading emails...</div>
+          ) : (
+            <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={setSelectedMailId} />
+          )}
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={55}>
+          <MailDisplay mail={selectedMail} />
+        </ResizablePanel>
+      </ResizablePanelGroup>
       <ComposeMail
         isOpen={isComposeOpen}
         onOpenChange={setIsComposeOpen}
