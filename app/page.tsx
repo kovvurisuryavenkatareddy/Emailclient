@@ -29,7 +29,7 @@ const formSchema = z.object({
   imapHost: z.string().min(1, "IMAP Host is required"),
   imapPort: z.coerce.number().default(993),
   smtpHost: z.string().min(1, "SMTP Host is required"),
-  smtpPort: z.coerce.number().default(465),
+  smtpPort: z.coerce.number().default(587),
   username: z.string().email("Invalid email address").min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
 });
@@ -48,10 +48,10 @@ const LoginForm: FC<LoginFormProps> = ({ onSubmit, isLoading, error }) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      imapHost: "imap.hostinger.com",
+      imapHost: "imap.hostinger.in",
       imapPort: 993,
-      smtpHost: "smtp.hostinger.com",
-      smtpPort: 465,
+      smtpHost: "smtp.hostinger.in",
+      smtpPort: 587,
       username: "",
       password: "",
     },
