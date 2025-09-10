@@ -156,7 +156,7 @@ export default function IndexPage() {
                     <FormItem>
                       <label htmlFor="port">Port</label>
                       <FormControl>
-                        <Input id="port" type="number" placeholder="465" {...field} />
+                        <Input id="port" type="number" placeholder="465" {...field} value={field.value ?? ''} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -170,9 +170,8 @@ export default function IndexPage() {
                        <label>Security</label>
                       <FormControl>
                         <RadioGroup
-                          onValuecha
-nge={field.onChange}
-                          defaultValue={field.value}
+                          onValueChange={field.onChange}
+                          value={field.value ?? ''}
                           className="flex items-center space-x-4 pt-2"
                         >
                           <FormItem className="flex items-center space-x-2 space-y-0">
