@@ -55,7 +55,10 @@ export async function POST(req: NextRequest) {
     const startIndex = (body.page - 1) * limit;
     const uidsForPage = allUids.slice(startIndex, startIndex + limit);
 
-    if (uidsForPage.length === 0) {
+    // Sort UIDs numerically ascending, as some servers require this for UID sets.
+    const sortedUidsForPage = [...uidsForPage].sort((a, b) => a - b);
+
+    if (sortedUidsForPage.length === 0) {
       return NextResponse.json({ emails: [], total });
     }
 
@@ -64,7 +67,7 @@ export async function POST(req: NextRequest) {
       struct: true,
     };
 
-    const messages = await connection.search([['UID', uidsForPage.join(',')]], fetchOptions);
+    const messages = await connection.search([['UID', sortedUidsForPage.join(',')]], fetchOptions);
 
     const mails = await Promise.all(
       messages.map(async (item) => {
@@ -126,6 +129,10 @@ export async function POST(req: NextRequest) {
     );
 
     const filteredMails = mails.filter((m) => m !== null);
+    
+    // Sort final results by date descending to ensure newest are first.
+    filteredMails.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
     return NextResponse.json({ emails: filteredMails, total });
   } catch (err: any) {
     if (err?.issues) {
