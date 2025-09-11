@@ -114,26 +114,26 @@ export async function POST(req: NextRequest) {
         return {
           id: item.attributes.uid.toString(),
           from: {
-            name: parsed.from?.value[0]?.name || "",
-            address: parsed.from?.value[0]?.address || "",
+            name: parsed.from?.value?.[0]?.name || "",
+            address: parsed.from?.value?.[0]?.address || "",
           },
           to:
-            parsed.to?.value.map((t) => ({
+            parsed.to?.value?.map((t) => ({
               name: t.name || "",
               address: t.address || "",
             })) || [],
           cc:
-            parsed.cc?.value.map((t) => ({
+            parsed.cc?.value?.map((t) => ({
               name: t.name || "",
               address: t.address || "",
             })) || [],
           bcc:
-            parsed.bcc?.value.map((t) => ({
+            parsed.bcc?.value?.map((t) => ({
               name: t.name || "",
               address: t.address || "",
             })) || [],
           replyTo:
-            parsed.replyTo?.value.map((t) => ({
+            parsed.replyTo?.value?.map((t) => ({
               name: t.name || "",
               address: t.address || "",
             })) || [],
