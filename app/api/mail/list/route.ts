@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import imaps from "imap-simple";
-import { simpleParser } from "mailparser";
+import { simpleParser, ParsedMail, AddressObject } from "mailparser";
 import { z } from "zod";
 
 export const maxDuration = 30; // Increase timeout to 30 seconds
@@ -14,6 +14,19 @@ async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
     stream.on("end", () => resolve(Buffer.concat(chunks)));
   });
 }
+
+// Helper to safely parse address objects from mailparser
+const parseAddresses = (addressObject: AddressObject | undefined) => {
+  if (!addressObject || !Array.isArray(addressObject.value)) {
+    return [];
+  }
+  return addressObject.value
+    .filter(t => t && typeof t === 'object') // Ensure t is a non-null object
+    .map((t) => ({
+      name: t.name || "",
+      address: t.address || "",
+    }));
+};
 
 const BodySchema = z.object({
   host: z.string().trim().min(1, "host required"),
@@ -91,61 +104,50 @@ export async function POST(req: NextRequest) {
 
     const mails = await Promise.all(
       messages.map(async (item) => {
-        const rawEmailPart = item.parts.find((part) => part.which === "");
-        if (!rawEmailPart || !rawEmailPart.body) return null;
+        try {
+          const rawEmailPart = item.parts.find((part) => part.which === "");
+          if (!rawEmailPart || !rawEmailPart.body) return null;
 
-        const rawEmail =
-          typeof rawEmailPart.body === "string"
-            ? rawEmailPart.body
-            : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
+          const rawEmail =
+            typeof rawEmailPart.body === "string"
+              ? rawEmailPart.body
+              : await streamToBuffer(rawEmailPart.body as NodeJS.ReadableStream);
 
-        const parsed = await simpleParser(rawEmail);
+          const parsed: ParsedMail = await simpleParser(rawEmail);
 
-        const attachments = (parsed.attachments || []).map((att, index) => ({
-          id: att.contentId || att.cid || `${att.filename}-${index}`,
-          filename: att.filename || "untitled",
-          contentType: att.contentType || "application/octet-stream",
-          size: att.size || 0,
-        }));
+          const attachments = (parsed.attachments || []).map((att, index) => ({
+            id: att.contentId || att.cid || `${att.filename}-${index}`,
+            filename: att.filename || "untitled",
+            contentType: att.contentType || "application/octet-stream",
+            size: att.size || 0,
+          }));
 
-        const followUpToHeader = parsed.headers.get('follow-up-to');
-        const followUpTo = typeof followUpToHeader === 'string' ? followUpToHeader : undefined;
+          const followUpToHeader = parsed.headers.get('follow-up-to');
+          const followUpTo = typeof followUpToHeader === 'string' ? followUpToHeader : undefined;
 
-        return {
-          id: item.attributes.uid.toString(),
-          from: {
-            name: parsed.from?.value?.[0]?.name || "",
-            address: parsed.from?.value?.[0]?.address || "",
-          },
-          to:
-            parsed.to?.value?.map((t) => ({
-              name: t.name || "",
-              address: t.address || "",
-            })) || [],
-          cc:
-            parsed.cc?.value?.map((t) => ({
-              name: t.name || "",
-              address: t.address || "",
-            })) || [],
-          bcc:
-            parsed.bcc?.value?.map((t) => ({
-              name: t.name || "",
-              address: t.address || "",
-            })) || [],
-          replyTo:
-            parsed.replyTo?.value?.map((t) => ({
-              name: t.name || "",
-              address: t.address || "",
-            })) || [],
-          followUpTo: followUpTo,
-          subject: parsed.subject || "",
-          date: parsed.date?.toISOString() || new Date().toISOString(),
-          text: parsed.text || "",
-          html: typeof parsed.html === "string" ? parsed.html : "",
-          attachments,
-          seen: item.attributes.flags.includes('\\Seen'),
-          important: item.attributes.flags.includes('\\Flagged'),
-        };
+          return {
+            id: item.attributes.uid.toString(),
+            from: {
+              name: parsed.from?.value?.[0]?.name || "",
+              address: parsed.from?.value?.[0]?.address || "",
+            },
+            to: parseAddresses(parsed.to),
+            cc: parseAddresses(parsed.cc),
+            bcc: parseAddresses(parsed.bcc),
+            replyTo: parseAddresses(parsed.replyTo),
+            followUpTo: followUpTo,
+            subject: parsed.subject || "",
+            date: parsed.date?.toISOString() || new Date().toISOString(),
+            text: parsed.text || "",
+            html: typeof parsed.html === "string" ? parsed.html : "",
+            attachments,
+            seen: item.attributes.flags.includes('\\Seen'),
+            important: item.attributes.flags.includes('\\Flagged'),
+          };
+        } catch (parseError) {
+          console.error(`Failed to parse email with UID ${item.attributes.uid}:`, parseError);
+          return null; // Skip this email if it fails to parse
+        }
       })
     );
 
