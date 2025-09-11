@@ -1,3 +1,4 @@
 {
+  "/api/mail/mark-as-read/route": "app/api/mail/mark-as-read/route.js",
   "/page": "app/page.js"
 }

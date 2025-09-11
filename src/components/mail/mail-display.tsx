@@ -7,6 +7,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Paperclip, Download, Trash2, Reply, Forward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ThemeToggle } from "../theme-toggle";
 
 interface MailDisplayProps {
   mail: Mail | null;
@@ -58,6 +59,9 @@ export function MailDisplay({ mail, onDownloadAttachment, onDelete, onReply, onF
               <TooltipContent>Forward</TooltipContent>
             </Tooltip>
           </TooltipProvider>
+        </div>
+        <div className="ml-auto">
+          <ThemeToggle />
         </div>
       </div>
       <Separator />
