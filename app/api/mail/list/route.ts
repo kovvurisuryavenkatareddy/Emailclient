@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import imaps from "imap-simple";
-import { simpleParser, ParsedMail, AddressObject } from "mailparser";
+import { simpleParser, ParsedMail, AddressObject, Address } from "mailparser";
 import { z } from "zod";
 
 export const maxDuration = 30; // Increase timeout to 30 seconds
@@ -15,17 +15,29 @@ async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
   });
 }
 
-// Helper to safely parse address objects from mailparser
-const parseAddresses = (addressObject: AddressObject | undefined) => {
-  if (!addressObject || !Array.isArray(addressObject.value)) {
-    return [];
+// Helper to safely and recursively parse address objects from mailparser, handling groups
+const parseAddresses = (addressObject: AddressObject | undefined): { name: string; address: string }[] => {
+  const addresses: { name: string; address: string }[] = [];
+  if (!addressObject || !addressObject.value || !Array.isArray(addressObject.value)) {
+    return addresses;
   }
-  return addressObject.value
-    .filter(t => t && typeof t === 'object') // Ensure t is a non-null object
-    .map((t) => ({
-      name: t.name || "",
-      address: t.address || "",
-    }));
+
+  const flatten = (values: (Address | undefined)[]) => {
+    for (const val of values) {
+      if (!val) continue;
+      if (val.group && Array.isArray(val.group)) {
+        flatten(val.group);
+      } else if (val.address) {
+        addresses.push({
+          name: val.name || "",
+          address: val.address,
+        });
+      }
+    }
+  };
+
+  flatten(addressObject.value);
+  return addresses;
 };
 
 const BodySchema = z.object({
@@ -125,11 +137,13 @@ export async function POST(req: NextRequest) {
           const followUpToHeader = parsed.headers.get('follow-up-to');
           const followUpTo = typeof followUpToHeader === 'string' ? followUpToHeader : undefined;
 
+          const fromAddress = parseAddresses(parsed.from)[0] || { name: parsed.from?.text || "", address: "" };
+
           return {
             id: item.attributes.uid.toString(),
             from: {
-              name: parsed.from?.value?.[0]?.name || "",
-              address: parsed.from?.value?.[0]?.address || "",
+              name: fromAddress.name || fromAddress.address,
+              address: fromAddress.address,
             },
             to: parseAddresses(parsed.to),
             cc: parseAddresses(parsed.cc),
