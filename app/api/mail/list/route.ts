@@ -22,6 +22,7 @@ const BodySchema = z.object({
   password: z.string().min(1, "password required"),
   mailbox: z.string().min(1, "mailbox required"),
   page: z.number().int().min(1).default(1),
+  searchQuery: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -47,7 +48,20 @@ export async function POST(req: NextRequest) {
     connection = await imaps.connect(config);
     await connection.openBox(body.mailbox);
 
-    const allMessageHeaders = await connection.search(['ALL'], { bodies: [] });
+    let searchCriteria: any[] = ['ALL'];
+    if (body.searchQuery && body.searchQuery.trim() !== '') {
+      const query = body.searchQuery.trim();
+      searchCriteria = [
+        'OR',
+        ['SUBJECT', query],
+        ['OR', 
+          ['FROM', query],
+          ['BODY', query]
+        ]
+      ];
+    }
+
+    const allMessageHeaders = await connection.search(searchCriteria, { bodies: [] });
     const allUids = allMessageHeaders.map(msg => msg.attributes.uid).reverse(); // Newest first
     const total = allUids.length;
 
@@ -73,8 +87,7 @@ export async function POST(req: NextRequest) {
       return [nestedOr];
     };
 
-    const searchCriteria = buildSearchCriteria(uidsForPage);
-    const messages = await connection.search(searchCriteria, fetchOptions);
+    const messages = await connection.search(buildSearchCriteria(uidsForPage), fetchOptions);
 
     const mails = await Promise.all(
       messages.map(async (item) => {

@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, Search } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState, type FC } from "react";
+import { useState, type FC, useEffect, useRef } from "react";
 import { Mail, Attachment } from "@/types/mail";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MailNav } from "@/components/mail/mail-nav";
@@ -183,15 +183,9 @@ export default function IndexPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
+  const isInitialMount = useRef(true);
 
-  const filteredEmails = emails.filter(email =>
-    searchQuery === "" ||
-    email.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    email.from.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    email.from.address.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const fetchEmails = async (acc: MailAccount, mailbox: string, page: number) => {
+  const fetchEmails = async (acc: MailAccount, mailbox: string, page: number, query: string) => {
     setIsLoading(true);
     setEmails([]);
     setSelectedMailId(null);
@@ -206,6 +200,7 @@ export default function IndexPage() {
           password: acc.password,
           mailbox: mailbox,
           page: page,
+          searchQuery: query,
         }),
       });
 
@@ -229,9 +224,28 @@ export default function IndexPage() {
     }
   };
 
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+
+    const handler = setTimeout(() => {
+      if (account) {
+        setCurrentPage(1);
+        fetchEmails(account, selectedMailbox, 1, searchQuery);
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [searchQuery]);
+
   const handleLogin = async (values: FormValues) => {
     setIsLoading(true);
     setError(null);
+    setSearchQuery("");
     try {
       const response = await fetch("/api/mail/list", {
         method: "POST",
@@ -243,6 +257,7 @@ export default function IndexPage() {
           password: values.password,
           mailbox: "INBOX",
           page: 1,
+          searchQuery: "",
         }),
       });
 
@@ -272,7 +287,7 @@ export default function IndexPage() {
     if (account) {
       setSelectedMailbox(mailbox);
       setCurrentPage(1);
-      fetchEmails(account, mailbox, 1);
+      fetchEmails(account, mailbox, 1, searchQuery);
     }
   };
 
@@ -448,7 +463,7 @@ export default function IndexPage() {
       }
       showSuccess("Email deleted.");
       
-      fetchEmails(account, selectedMailbox, currentPage);
+      fetchEmails(account, selectedMailbox, currentPage, searchQuery);
 
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
@@ -536,7 +551,7 @@ export default function IndexPage() {
     if (account && (currentPage * 10 < totalEmails)) {
       const nextPage = currentPage + 1;
       setCurrentPage(nextPage);
-      fetchEmails(account, selectedMailbox, nextPage);
+      fetchEmails(account, selectedMailbox, nextPage, searchQuery);
     }
   };
 
@@ -544,7 +559,7 @@ export default function IndexPage() {
     if (account && currentPage > 1) {
       const prevPage = currentPage - 1;
       setCurrentPage(prevPage);
-      fetchEmails(account, selectedMailbox, prevPage);
+      fetchEmails(account, selectedMailbox, prevPage, searchQuery);
     }
   };
 
@@ -581,7 +596,7 @@ export default function IndexPage() {
                 </div>
               </div>
               <div className="flex-1 overflow-hidden">
-                <MailList items={filteredEmails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} onToggleImportant={handleMarkAsImportant} />
+                <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} onToggleImportant={handleMarkAsImportant} />
               </div>
               <PaginationControls
                 currentPage={currentPage}
@@ -599,7 +614,7 @@ export default function IndexPage() {
       </ResizablePanelGroup>
       <ComposeMail
         isOpen={isComposeOpen}
-        onOpenChange={(isOpen) => {
+        onOpenchange={(isOpen) => {
           setIsComposeOpen(isOpen);
           if (!isOpen) {
             setComposeInitialValues(undefined);
