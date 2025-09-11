@@ -70,14 +70,14 @@ export async function POST(req: NextRequest) {
 
     const mailOptions: nodemailer.SendMailOptions = {
       from: `"${body.username}" <${body.username}>`,
-      to: body.to,
-      cc: body.cc,
-      bcc: body.bcc,
-      replyTo: body.replyTo,
+      to: body.to.split(',').map(e => e.trim()).join(', '),
+      cc: body.cc ? body.cc.split(',').map(e => e.trim()).join(', ') : undefined,
+      bcc: body.bcc ? body.bcc.split(',').map(e => e.trim()).join(', ') : undefined,
+      replyTo: body.replyTo ? body.replyTo.trim() : undefined,
       subject: body.subject,
       text: body.text,
       attachments: attachments,
-      headers: body.followUpTo ? { 'Follow-Up-To': body.followUpTo } : undefined,
+      headers: body.followUpTo ? { 'Follow-Up-To': body.followUpTo.split(',').map(e => e.trim()).join(', ') } : undefined,
     };
 
     await transporter.sendMail(mailOptions);
