@@ -55,10 +55,7 @@ export async function POST(req: NextRequest) {
     const startIndex = (body.page - 1) * limit;
     const uidsForPage = allUids.slice(startIndex, startIndex + limit);
 
-    // Sort UIDs numerically ascending, as some servers require this for UID sets.
-    const sortedUidsForPage = [...uidsForPage].sort((a, b) => a - b);
-
-    if (sortedUidsForPage.length === 0) {
+    if (uidsForPage.length === 0) {
       return NextResponse.json({ emails: [], total });
     }
 
@@ -67,7 +64,22 @@ export async function POST(req: NextRequest) {
       struct: true,
     };
 
-    const messages = await connection.search([['UID', sortedUidsForPage.join(',')]], fetchOptions);
+    // Some IMAP servers do not correctly handle a comma-separated list of UIDs.
+    // To work around this, we construct a nested OR query, which is more broadly compatible.
+    // For a list of UIDs like [1, 2, 3], this creates a query like:
+    // ['OR', ['UID', 3], ['OR', ['UID', 2], ['UID', 1]]]
+    const buildSearchCriteria = (uids: number[]): any[] => {
+      if (uids.length === 1) {
+        return [['UID', uids[0]]];
+      }
+      const orClauses = uids.map(uid => ['UID', uid]);
+      // Creates ['OR', clauseN, ['OR', clauseN-1, ... ['OR', clause2, clause1]...]]
+      const nestedOr = orClauses.slice(1).reduce((acc, val) => ['OR', val, acc], orClauses[0]);
+      return [nestedOr];
+    };
+
+    const searchCriteria = buildSearchCriteria(uidsForPage);
+    const messages = await connection.search(searchCriteria, fetchOptions);
 
     const mails = await Promise.all(
       messages.map(async (item) => {
