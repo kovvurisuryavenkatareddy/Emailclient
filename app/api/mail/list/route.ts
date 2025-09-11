@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       struct: true,
     };
 
-    const messages = await connection.fetch(uidsForPage, fetchOptions);
+    const messages = await connection.search([['UID', uidsForPage.join(',')]], fetchOptions);
 
     const mails = await Promise.all(
       messages.map(async (item) => {
