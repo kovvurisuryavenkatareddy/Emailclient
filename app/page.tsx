@@ -24,6 +24,7 @@ import { MailList } from "@/components/mail/mail-list";
 import { MailDisplay } from "@/components/mail/mail-display";
 import { ComposeMail, ComposeFormValues } from "@/components/mail/compose-mail";
 import { showSuccess, showError, showLoading, dismissToast } from "@/utils/toast";
+import { PaginationControls } from "@/components/mail/pagination-controls";
 
 const formSchema = z.object({
   imapHost: z.string().min(1, "IMAP Host is required"),
@@ -177,10 +178,12 @@ export default function IndexPage() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [selectedMailbox, setSelectedMailbox] = useState("INBOX");
   const [composeInitialValues, setComposeInitialValues] = useState<Partial<ComposeFormValues> | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalEmails, setTotalEmails] = useState(0);
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
 
-  const fetchEmails = async (acc: MailAccount, mailbox: string) => {
+  const fetchEmails = async (acc: MailAccount, mailbox: string, page: number) => {
     setIsLoading(true);
     setEmails([]);
     setSelectedMailId(null);
@@ -194,6 +197,7 @@ export default function IndexPage() {
           username: acc.username,
           password: acc.password,
           mailbox: mailbox,
+          page: page,
         }),
       });
 
@@ -203,9 +207,10 @@ export default function IndexPage() {
         throw new Error(data.message || `Failed to fetch emails from ${mailbox}.`);
       }
 
-      setEmails(data);
-      if (data.length > 0) {
-        setSelectedMailId(data[0].id);
+      setEmails(data.emails);
+      setTotalEmails(data.total);
+      if (data.emails.length > 0) {
+        setSelectedMailId(data.emails[0].id);
       } else {
         setSelectedMailId(null);
       }
@@ -229,6 +234,7 @@ export default function IndexPage() {
           username: values.username,
           password: values.password,
           mailbox: "INBOX",
+          page: 1,
         }),
       });
 
@@ -239,9 +245,11 @@ export default function IndexPage() {
       }
 
       setAccount(values);
-      setEmails(data);
-      if (data.length > 0) {
-        setSelectedMailId(data[0].id);
+      setEmails(data.emails);
+      setTotalEmails(data.total);
+      setCurrentPage(1);
+      if (data.emails.length > 0) {
+        setSelectedMailId(data.emails[0].id);
       } else {
         setSelectedMailId(null);
       }
@@ -255,7 +263,8 @@ export default function IndexPage() {
   const handleSelectMailbox = (mailbox: string) => {
     if (account) {
       setSelectedMailbox(mailbox);
-      fetchEmails(account, mailbox);
+      setCurrentPage(1);
+      fetchEmails(account, mailbox, 1);
     }
   };
 
@@ -399,17 +408,8 @@ export default function IndexPage() {
       }
       showSuccess("Email deleted.");
       
-      const deletedMailId = selectedMail.id;
-      const currentMailIndex = emails.findIndex(e => e.id === deletedMailId);
-      const newEmails = emails.filter(e => e.id !== deletedMailId);
-      setEmails(newEmails);
-
-      if (newEmails.length === 0) {
-        setSelectedMailId(null);
-      } else if (currentMailIndex >= 0) {
-        const newIndex = Math.min(currentMailIndex, newEmails.length - 1);
-        setSelectedMailId(newEmails[newIndex].id);
-      }
+      // Refetch the current page to show the updated list
+      fetchEmails(account, selectedMailbox, currentPage);
 
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
@@ -447,7 +447,7 @@ export default function IndexPage() {
       a.href = url;
       a.download = attachment.filename;
       document.body.appendChild(a);
-a.click();
+      a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
       showSuccess(`${attachment.filename} downloaded.`);
@@ -493,6 +493,22 @@ a.click();
     setError(null);
   };
 
+  const handleNextPage = () => {
+    if (account && (currentPage * 10 < totalEmails)) {
+      const nextPage = currentPage + 1;
+      setCurrentPage(nextPage);
+      fetchEmails(account, selectedMailbox, nextPage);
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (account && currentPage > 1) {
+      const prevPage = currentPage - 1;
+      setCurrentPage(prevPage);
+      fetchEmails(account, selectedMailbox, prevPage);
+    }
+  };
+
   if (!account) {
     return <LoginForm onSubmit={handleLogin} isLoading={isLoading} error={error} />;
   }
@@ -513,7 +529,17 @@ a.click();
           {isLoading ? (
             <div className="flex items-center justify-center h-full">Loading emails...</div>
           ) : (
-            <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} />
+            <div className="flex flex-col h-full">
+              <div className="flex-1 overflow-hidden">
+                <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} />
+              </div>
+              <PaginationControls
+                currentPage={currentPage}
+                totalEmails={totalEmails}
+                onNextPage={handleNextPage}
+                onPrevPage={handlePrevPage}
+              />
+            </div>
           )}
         </ResizablePanel>
         <ResizableHandle withHandle />

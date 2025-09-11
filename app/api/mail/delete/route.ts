@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     if (body.mailbox === "INBOX.Trash") {
       // Permanently delete from Trash
       await connection.addFlags(body.uid, '\\Deleted');
-      await connection.expunge([body.uid]);
+      await connection.closeBox(true); // true expunges messages with \Deleted flag
     } else {
       // Move to Trash
       await connection.moveMessage(body.uid, 'INBOX.Trash');

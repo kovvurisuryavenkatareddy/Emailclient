@@ -1,5 +1,6 @@
 {
-  "/api/mail/list/route": "app/api/mail/list/route.js",
   "/page": "app/page.js",
-  "/api/mail/send/route": "app/api/mail/send/route.js"
+  "/api/mail/send/route": "app/api/mail/send/route.js",
+  "/api/mail/list/route": "app/api/mail/list/route.js",
+  "/api/mail/delete/route": "app/api/mail/delete/route.js"
 }

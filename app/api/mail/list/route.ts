@@ -21,6 +21,7 @@ const BodySchema = z.object({
   username: z.string().trim().min(1, "username required"),
   password: z.string().min(1, "password required"),
   mailbox: z.string().min(1, "mailbox required"),
+  page: z.number().int().min(1).default(1),
 });
 
 export async function POST(req: NextRequest) {
@@ -46,21 +47,27 @@ export async function POST(req: NextRequest) {
     connection = await imaps.connect(config);
     await connection.openBox(body.mailbox);
 
+    const allMessageHeaders = await connection.search(['ALL'], { bodies: [] });
+    const allUids = allMessageHeaders.map(msg => msg.attributes.uid).reverse(); // Newest first
+    const total = allUids.length;
+
+    const limit = 10;
+    const startIndex = (body.page - 1) * limit;
+    const uidsForPage = allUids.slice(startIndex, startIndex + limit);
+
+    if (uidsForPage.length === 0) {
+      return NextResponse.json({ emails: [], total });
+    }
+
     const fetchOptions = {
-      bodies: [""], // Fetch the entire raw message
+      bodies: [""],
       struct: true,
     };
 
-    // Search for all messages and fetch them in one step
-    const messages = await connection.search(["ALL"], fetchOptions);
-    const recentMessages = messages.slice(-25).reverse();
-
-    if (recentMessages.length === 0) {
-      return NextResponse.json([]);
-    }
+    const messages = await connection.fetch(uidsForPage, fetchOptions);
 
     const mails = await Promise.all(
-      recentMessages.map(async (item) => {
+      messages.map(async (item) => {
         const rawEmailPart = item.parts.find((part) => part.which === "");
         if (!rawEmailPart || !rawEmailPart.body) return null;
 
@@ -119,7 +126,7 @@ export async function POST(req: NextRequest) {
     );
 
     const filteredMails = mails.filter((m) => m !== null);
-    return NextResponse.json(filteredMails);
+    return NextResponse.json({ emails: filteredMails, total });
   } catch (err: any) {
     if (err?.issues) {
       return NextResponse.json(
