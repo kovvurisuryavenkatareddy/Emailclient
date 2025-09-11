@@ -500,7 +500,38 @@ export default function IndexPage() {
 
     setComposeInitialValues({
         to: replyToAddress,
-        cc: selectedMail.to.map(t => t.address).join(', '),
+        subject: replySubject,
+        body: replyBody,
+    });
+    setIsComposeOpen(true);
+  };
+
+  const handleReplyAll = () => {
+    if (!selectedMail || !account) return;
+
+    const replySubject = selectedMail.subject.startsWith("Re: ") ? selectedMail.subject : `Re: ${selectedMail.subject}`;
+    const replyBody = `\n\n\n--- On ${new Date(selectedMail.date).toLocaleString()}, ${selectedMail.from.name || selectedMail.from.address} wrote: ---\n>${selectedMail.text.split('\n').join('\n> ')}`;
+    
+    const replyToAddress = selectedMail.replyTo?.[0]?.address || selectedMail.from.address;
+
+    const allRecipients = [
+      ...(selectedMail.to || []),
+      ...(selectedMail.cc || []),
+    ];
+
+    const ccAddresses = allRecipients
+      .map(r => r.address)
+      .filter(address => 
+        address && 
+        address.toLowerCase() !== account.username.toLowerCase() && 
+        address.toLowerCase() !== replyToAddress.toLowerCase()
+      );
+    
+    const uniqueCcAddresses = [...new Set(ccAddresses)];
+
+    setComposeInitialValues({
+        to: replyToAddress,
+        cc: uniqueCcAddresses.join(', '),
         subject: replySubject,
         body: replyBody,
     });
@@ -577,7 +608,7 @@ export default function IndexPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} onForward={handleForward} onToggleImportant={handleMarkAsImportant} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} onReplyAll={handleReplyAll} onForward={handleForward} onToggleImportant={handleMarkAsImportant} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail
