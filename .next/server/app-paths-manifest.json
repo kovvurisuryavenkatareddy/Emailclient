@@ -1,3 +1,4 @@
 {
-  "/page": "app/page.js"
+  "/page": "app/page.js",
+  "/api/mail/send/route": "app/api/mail/send/route.js"
 }

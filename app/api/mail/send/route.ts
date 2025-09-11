@@ -70,9 +70,9 @@ export async function POST(req: NextRequest) {
 
     const mailOptions: nodemailer.SendMailOptions = {
       from: `"${body.username}" <${body.username}>`,
-      to: body.to.split(',').map(e => e.trim()).join(', '),
-      cc: body.cc ? body.cc.split(',').map(e => e.trim()).join(', ') : undefined,
-      bcc: body.bcc ? body.bcc.split(',').map(e => e.trim()).join(', ') : undefined,
+      to: body.to.split(',').map(e => e.trim()),
+      cc: body.cc ? body.cc.split(',').map(e => e.trim()) : undefined,
+      bcc: body.bcc ? body.bcc.split(',').map(e => e.trim()) : undefined,
       replyTo: body.replyTo ? body.replyTo.trim() : undefined,
       subject: body.subject,
       text: body.text,
