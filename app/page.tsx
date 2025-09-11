@@ -322,8 +322,8 @@ export default function IndexPage() {
       formData.append('username', account.username);
       formData.append('password', account.password);
       formData.append('to', values.to);
-      if (values.cc) formData.append('cc', values.cc);
-      if (values.bcc) formData.append('bcc', values.bcc);
+      formData.append('cc', values.cc || '');
+      formData.append('bcc', values.bcc || '');
       formData.append('subject', values.subject);
       formData.append('text', values.body);
       attachments.forEach(file => {
