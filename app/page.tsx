@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, Search } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState, type FC, useEffect, useRef } from "react";
+import { useState, type FC } from "react";
 import { Mail, Attachment } from "@/types/mail";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { MailNav } from "@/components/mail/mail-nav";
@@ -180,12 +180,10 @@ export default function IndexPage() {
   const [composeInitialValues, setComposeInitialValues] = useState<Partial<ComposeFormValues> | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalEmails, setTotalEmails] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
-  const isInitialMount = useRef(true);
 
-  const fetchEmails = async (acc: MailAccount, mailbox: string, page: number, query: string) => {
+  const fetchEmails = async (acc: MailAccount, mailbox: string, page: number) => {
     setIsLoading(true);
     setEmails([]);
     setSelectedMailId(null);
@@ -200,7 +198,7 @@ export default function IndexPage() {
           password: acc.password,
           mailbox: mailbox,
           page: page,
-          searchQuery: query,
+          searchQuery: "",
         }),
       });
 
@@ -224,28 +222,9 @@ export default function IndexPage() {
     }
   };
 
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-
-    const handler = setTimeout(() => {
-      if (account) {
-        setCurrentPage(1);
-        fetchEmails(account, selectedMailbox, 1, searchQuery);
-      }
-    }, 500);
-
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [searchQuery]);
-
   const handleLogin = async (values: FormValues) => {
     setIsLoading(true);
     setError(null);
-    setSearchQuery("");
     try {
       const response = await fetch("/api/mail/list", {
         method: "POST",
@@ -287,7 +266,7 @@ export default function IndexPage() {
     if (account) {
       setSelectedMailbox(mailbox);
       setCurrentPage(1);
-      fetchEmails(account, mailbox, 1, searchQuery);
+      fetchEmails(account, mailbox, 1);
     }
   };
 
@@ -463,7 +442,7 @@ export default function IndexPage() {
       }
       showSuccess("Email deleted.");
       
-      fetchEmails(account, selectedMailbox, currentPage, searchQuery);
+      fetchEmails(account, selectedMailbox, currentPage);
 
     } catch (e: any) {
       showError(e.message || "An unknown error occurred.");
@@ -551,7 +530,7 @@ export default function IndexPage() {
     if (account && (currentPage * 10 < totalEmails)) {
       const nextPage = currentPage + 1;
       setCurrentPage(nextPage);
-      fetchEmails(account, selectedMailbox, nextPage, searchQuery);
+      fetchEmails(account, selectedMailbox, nextPage);
     }
   };
 
@@ -559,7 +538,7 @@ export default function IndexPage() {
     if (account && currentPage > 1) {
       const prevPage = currentPage - 1;
       setCurrentPage(prevPage);
-      fetchEmails(account, selectedMailbox, prevPage, searchQuery);
+      fetchEmails(account, selectedMailbox, prevPage);
     }
   };
 
@@ -584,17 +563,6 @@ export default function IndexPage() {
             <div className="flex items-center justify-center h-full">Loading emails...</div>
           ) : (
             <div className="flex flex-col h-full">
-              <div className="p-4 pb-2">
-                <div className="relative">
-                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search"
-                    className="pl-8"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-              </div>
               <div className="flex-1 overflow-hidden">
                 <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} onToggleImportant={handleMarkAsImportant} />
               </div>
@@ -614,7 +582,7 @@ export default function IndexPage() {
       </ResizablePanelGroup>
       <ComposeMail
         isOpen={isComposeOpen}
-        onOpenchange={(isOpen) => {
+        onOpenChange={(isOpen) => {
           setIsComposeOpen(isOpen);
           if (!isOpen) {
             setComposeInitialValues(undefined);

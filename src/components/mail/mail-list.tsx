@@ -14,7 +14,7 @@ interface MailListProps {
 export function MailList({ items, selectedMailId, onSelectMail, onToggleImportant }: MailListProps) {
   return (
     <ScrollArea className="h-full">
-      <div className="flex flex-col gap-2 p-4 pt-0">
+      <div className="flex flex-col gap-2 p-4">
         {items.map((item) => (
           <button
             key={item.id}
