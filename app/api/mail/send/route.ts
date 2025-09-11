@@ -12,8 +12,6 @@ const BodySchema = z.object({
   to: z.string().min(1, "To field is required").refine(val => val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'To' emails are invalid" }),
   cc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Cc' emails are invalid" }),
   bcc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Bcc' emails are invalid" }),
-  replyTo: z.string().optional().refine(val => !val || z.string().email().safeParse(val.trim()).success, { message: "Invalid Reply-To email" }),
-  followUpTo: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Follow-Up-To' emails are invalid" }),
   subject: z.string(),
   text: z.string(),
 });
@@ -30,8 +28,6 @@ export async function POST(req: NextRequest) {
       to: formData.get("to"),
       cc: formData.get("cc"),
       bcc: formData.get("bcc"),
-      replyTo: formData.get("replyTo"),
-      followUpTo: formData.get("followUpTo"),
       subject: formData.get("subject"),
       text: formData.get("text"),
     };
@@ -73,11 +69,9 @@ export async function POST(req: NextRequest) {
       to: body.to.split(',').map(e => e.trim()),
       cc: body.cc ? body.cc.split(',').map(e => e.trim()) : undefined,
       bcc: body.bcc ? body.bcc.split(',').map(e => e.trim()) : undefined,
-      replyTo: body.replyTo ? body.replyTo.trim() : undefined,
       subject: body.subject,
       text: body.text,
       attachments: attachments,
-      headers: body.followUpTo ? { 'Follow-Up-To': body.followUpTo.split(',').map(e => e.trim()).join(', ') } : undefined,
     };
 
     await transporter.sendMail(mailOptions);

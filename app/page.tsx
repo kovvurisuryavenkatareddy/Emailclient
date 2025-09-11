@@ -300,8 +300,6 @@ export default function IndexPage() {
         to: mail.to?.map(t => t.address).join(', '),
         cc: mail.cc?.map(t => t.address).join(', '),
         bcc: mail.bcc?.map(t => t.address).join(', '),
-        replyTo: mail.replyTo?.[0]?.address,
-        followUpTo: mail.followUpTo,
         subject: mail.subject,
         body: mail.text,
       });
@@ -326,8 +324,6 @@ export default function IndexPage() {
       formData.append('to', values.to);
       if (values.cc) formData.append('cc', values.cc);
       if (values.bcc) formData.append('bcc', values.bcc);
-      if (values.replyTo) formData.append('replyTo', values.replyTo);
-      if (values.followUpTo) formData.append('followUpTo', values.followUpTo);
       formData.append('subject', values.subject);
       formData.append('text', values.body);
       attachments.forEach(file => {

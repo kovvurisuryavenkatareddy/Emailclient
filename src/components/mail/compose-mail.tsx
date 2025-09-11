@@ -14,8 +14,6 @@ const composeSchema = z.object({
   to: z.string().min(1, "To field is required").refine(val => val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'To' emails are invalid" }),
   cc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Cc' emails are invalid" }),
   bcc: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Bcc' emails are invalid" }),
-  replyTo: z.string().optional().refine(val => !val || z.string().email().safeParse(val.trim()).success, { message: "Invalid Reply-To email" }),
-  followUpTo: z.string().optional().refine(val => !val || val.split(',').every(email => z.string().email().safeParse(email.trim()).success), { message: "One or more 'Follow-Up-To' emails are invalid" }),
   subject: z.string().min(1, "Subject is required"),
   body: z.string(),
 });
@@ -39,8 +37,6 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
       to: "",
       cc: "",
       bcc: "",
-      replyTo: "",
-      followUpTo: "",
       subject: "",
       body: "",
     },
@@ -49,24 +45,18 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
   const [attachments, setAttachments] = useState<File[]>([]);
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
-  const [showReplyTo, setShowReplyTo] = useState(false);
-  const [showFollowUpTo, setShowFollowUpTo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (isOpen) {
       setShowCc(!!initialValues?.cc);
       setShowBcc(!!initialValues?.bcc);
-      setShowReplyTo(!!initialValues?.replyTo);
-      setShowFollowUpTo(!!initialValues?.followUpTo);
-      form.reset(initialValues || { to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
+      form.reset(initialValues || { to: "", cc: "", bcc: "", subject: "", body: "" });
     } else {
-      form.reset({ to: "", cc: "", bcc: "", replyTo: "", followUpTo: "", subject: "", body: "" });
+      form.reset({ to: "", cc: "", bcc: "", subject: "", body: "" });
       setAttachments([]);
       setShowCc(false);
       setShowBcc(false);
-      setShowReplyTo(false);
-      setShowFollowUpTo(false);
     }
   }, [isOpen, initialValues, form]);
 
@@ -120,8 +110,6 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
             <div className="flex items-center gap-4 text-sm">
               {!showCc && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowCc(true)}>Add Cc</Button>}
               {!showBcc && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowBcc(true)}>Add Bcc</Button>}
-              {!showReplyTo && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowReplyTo(true)}>Add Reply-To</Button>}
-              {!showFollowUpTo && <Button type="button" variant="link" className="p-0 h-auto" onClick={() => setShowFollowUpTo(true)}>Add Follow-Up-To</Button>}
             </div>
 
             {showCc && (
@@ -156,44 +144,6 @@ export function ComposeMail({ isOpen, onOpenChange, onSend, isSending, onSaveDra
                       </Button>
                     </div>
                     <FormControl><Input placeholder="Bcc" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
-            {showReplyTo && (
-              <FormField
-                control={form.control}
-                name="replyTo"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center">
-                      <FormLabel>Reply-To</FormLabel>
-                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowReplyTo(false); form.setValue('replyTo', ''); }}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <FormControl><Input placeholder="Reply-To" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
-            {showFollowUpTo && (
-              <FormField
-                control={form.control}
-                name="followUpTo"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center">
-                      <FormLabel>Follow-Up-To</FormLabel>
-                      <Button type="button" variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={() => { setShowFollowUpTo(false); form.setValue('followUpTo', ''); }}>
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <FormControl><Input placeholder="Follow-Up-To" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

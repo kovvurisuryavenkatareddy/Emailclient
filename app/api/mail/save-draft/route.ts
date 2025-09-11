@@ -12,8 +12,6 @@ const BodySchema = z.object({
   to: z.string(),
   cc: z.string().optional(),
   bcc: z.string().optional(),
-  replyTo: z.string().optional(),
-  followUpTo: z.string().optional(),
   subject: z.string(),
   body: z.string(),
 });
@@ -27,8 +25,6 @@ function buildMail(from: string, body: z.infer<typeof BodySchema>) {
   ];
   if (body.cc) headers.push(`Cc: ${body.cc}`);
   if (body.bcc) headers.push(`Bcc: ${body.bcc}`);
-  if (body.replyTo) headers.push(`Reply-To: ${body.replyTo}`);
-  if (body.followUpTo) headers.push(`Follow-Up-To: ${body.followUpTo}`);
   
   headers.push('Content-Type: text/plain; charset=utf-8');
   headers.push(''); // empty line separates headers from body
