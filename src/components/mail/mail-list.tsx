@@ -2,17 +2,19 @@ import { formatDistanceToNow } from "date-fns";
 import { Mail } from "@/types/mail";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Star } from "lucide-react";
 
 interface MailListProps {
   items: Mail[];
   selectedMailId: string | null;
   onSelectMail: (id: string) => void;
+  onToggleImportant: (id: string, isImportant: boolean) => void;
 }
 
-export function MailList({ items, selectedMailId, onSelectMail }: MailListProps) {
+export function MailList({ items, selectedMailId, onSelectMail, onToggleImportant }: MailListProps) {
   return (
     <ScrollArea className="h-full">
-      <div className="flex flex-col gap-2 p-4 pt-2">
+      <div className="flex flex-col gap-2 p-4 pt-0">
         {items.map((item) => (
           <button
             key={item.id}
@@ -33,6 +35,16 @@ export function MailList({ items, selectedMailId, onSelectMail }: MailListProps)
                 <div className={cn("ml-auto text-xs", selectedMailId === item.id ? "text-foreground" : "text-muted-foreground")}>
                   {formatDistanceToNow(new Date(item.date), { addSuffix: true })}
                 </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleImportant(item.id, !item.important);
+                  }}
+                  className="ml-2 p-1 text-muted-foreground hover:text-amber-500"
+                  aria-label={item.important ? "Unmark as important" : "Mark as important"}
+                >
+                  <Star className={cn("h-4 w-4", item.important && "fill-amber-400 text-amber-500")} />
+                </button>
               </div>
               <div className={cn("text-xs font-medium", !item.seen && "font-bold")}>{item.subject}</div>
             </div>

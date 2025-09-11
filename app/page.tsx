@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Search } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useState, type FC } from "react";
 import { Mail, Attachment } from "@/types/mail";
@@ -180,8 +180,16 @@ export default function IndexPage() {
   const [composeInitialValues, setComposeInitialValues] = useState<Partial<ComposeFormValues> | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalEmails, setTotalEmails] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const selectedMail = emails.find((m) => m.id === selectedMailId) || null;
+
+  const filteredEmails = emails.filter(email =>
+    searchQuery === "" ||
+    email.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    email.from.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    email.from.address.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const fetchEmails = async (acc: MailAccount, mailbox: string, page: number) => {
     setIsLoading(true);
@@ -300,6 +308,38 @@ export default function IndexPage() {
     }
   };
 
+  const handleMarkAsImportant = async (mailId: string, isImportant: boolean) => {
+    if (!account) return;
+
+    const originalEmails = [...emails];
+    setEmails(prevEmails =>
+      prevEmails.map(email =>
+        email.id === mailId ? { ...email, important: isImportant } : email
+      )
+    );
+
+    try {
+      const response = await fetch('/api/mail/mark-as-important', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: account.imapHost,
+          port: account.imapPort,
+          username: account.username,
+          password: account.password,
+          mailbox: selectedMailbox,
+          uid: mailId,
+          isImportant: isImportant,
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to update importance");
+    } catch (e) {
+      console.error("Failed to mark as important on server", e);
+      showError("Failed to update importance.");
+      setEmails(originalEmails);
+    }
+  };
+
   const handleSelectMail = (id: string) => {
     const mail = emails.find((m) => m.id === id);
     if (!mail) return;
@@ -408,7 +448,6 @@ export default function IndexPage() {
       }
       showSuccess("Email deleted.");
       
-      // Refetch the current page to show the updated list
       fetchEmails(account, selectedMailbox, currentPage);
 
     } catch (e: any) {
@@ -530,8 +569,19 @@ export default function IndexPage() {
             <div className="flex items-center justify-center h-full">Loading emails...</div>
           ) : (
             <div className="flex flex-col h-full">
+              <div className="p-4 pb-2">
+                <div className="relative">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search"
+                    className="pl-8"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+              </div>
               <div className="flex-1 overflow-hidden">
-                <MailList items={emails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} />
+                <MailList items={filteredEmails} selectedMailId={selectedMailId} onSelectMail={handleSelectMail} onToggleImportant={handleMarkAsImportant} />
               </div>
               <PaginationControls
                 currentPage={currentPage}
@@ -544,7 +594,7 @@ export default function IndexPage() {
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={55}>
-          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} onForward={handleForward} />
+          <MailDisplay mail={selectedMail} onDownloadAttachment={handleDownloadAttachment} onDelete={handleDeleteMail} onReply={handleReply} onForward={handleForward} onToggleImportant={handleMarkAsImportant} />
         </ResizablePanel>
       </ResizablePanelGroup>
       <ComposeMail

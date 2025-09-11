@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "../ui/scroll-area";
-import { Paperclip, Download, Trash2, Reply, Forward } from "lucide-react";
+import { Paperclip, Download, Trash2, Reply, Forward, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { ThemeToggle } from "../theme-toggle";
+import { cn } from "@/lib/utils";
 
 interface MailDisplayProps {
   mail: Mail | null;
@@ -15,9 +16,10 @@ interface MailDisplayProps {
   onDelete: () => void;
   onReply: () => void;
   onForward: () => void;
+  onToggleImportant: (id: string, isImportant: boolean) => void;
 }
 
-export function MailDisplay({ mail, onDownloadAttachment, onDelete, onReply, onForward }: MailDisplayProps) {
+export function MailDisplay({ mail, onDownloadAttachment, onDelete, onReply, onForward, onToggleImportant }: MailDisplayProps) {
   if (!mail) {
     return (
       <div className="p-8 text-center text-muted-foreground">
@@ -84,8 +86,16 @@ export function MailDisplay({ mail, onDownloadAttachment, onDelete, onReply, onF
                 To: {mail.to.map((t) => t.address).join(", ")}
               </div>
             </div>
-            <div className="ml-auto text-xs text-muted-foreground">
+            <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
               {format(new Date(mail.date), "PPpp")}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onToggleImportant(mail.id, !mail.important)}
+                aria-label={mail.important ? "Unmark as important" : "Mark as important"}
+              >
+                <Star className={cn("h-5 w-5", mail.important && "fill-amber-400 text-amber-500")} />
+              </Button>
             </div>
           </div>
           <Separator className="my-4" />

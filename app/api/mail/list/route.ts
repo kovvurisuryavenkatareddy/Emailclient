@@ -64,16 +64,11 @@ export async function POST(req: NextRequest) {
       struct: true,
     };
 
-    // Some IMAP servers do not correctly handle a comma-separated list of UIDs.
-    // To work around this, we construct a nested OR query, which is more broadly compatible.
-    // For a list of UIDs like [1, 2, 3], this creates a query like:
-    // ['OR', ['UID', 3], ['OR', ['UID', 2], ['UID', 1]]]
     const buildSearchCriteria = (uids: number[]): any[] => {
       if (uids.length === 1) {
         return [['UID', uids[0]]];
       }
       const orClauses = uids.map(uid => ['UID', uid]);
-      // Creates ['OR', clauseN, ['OR', clauseN-1, ... ['OR', clause2, clause1]...]]
       const nestedOr = orClauses.slice(1).reduce((acc, val) => ['OR', val, acc], orClauses[0]);
       return [nestedOr];
     };
@@ -136,13 +131,13 @@ export async function POST(req: NextRequest) {
           html: typeof parsed.html === "string" ? parsed.html : "",
           attachments,
           seen: item.attributes.flags.includes('\\Seen'),
+          important: item.attributes.flags.includes('\\Flagged'),
         };
       })
     );
 
     const filteredMails = mails.filter((m) => m !== null);
     
-    // Sort final results by date descending to ensure newest are first.
     filteredMails.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return NextResponse.json({ emails: filteredMails, total });
